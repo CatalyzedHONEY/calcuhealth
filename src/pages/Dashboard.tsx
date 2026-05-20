@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
@@ -10,186 +13,306 @@ import {
   LayoutDashboard,
   Users,
   CalendarDays,
-  FileText,
+  Sparkles,
+  BarChart3,
+  CreditCard,
   Settings,
   Bell,
   Search,
+  LogOut,
   TrendingUp,
-  Clock,
+  TrendingDown,
   Activity,
+  DollarSign,
+  Clock,
   ChevronRight,
   Menu,
   X,
   HeartPulse,
   FlaskConical,
   Pill,
+  Brain,
+  AlertCircle,
+  CheckCircle2,
+  ArrowUpRight,
+  Zap,
+  Shield,
 } from "lucide-react";
 
-// ─── Types ────────────────────────────────────────────────────────────────────
+// ─── Types ─────────────────────────────────────────────────────────────────────
 
 interface NavItem {
+  id: string;
   label: string;
   icon: React.ReactNode;
-  active?: boolean;
+  badge?: number;
 }
 
 interface StatCard {
   label: string;
   value: string;
-  change: string;
+  delta: string;
   positive: boolean;
   icon: React.ReactNode;
+  accent: string;
 }
 
 interface Patient {
+  id: string;
   name: string;
   initials: string;
-  condition: string;
-  time: string;
-  status: "Confirmed" | "Pending" | "Completed";
+  age: number;
+  department: string;
+  lastVisit: string;
+  status: "Active" | "Stable" | "Critical" | "Discharged";
+  avatarColor: string;
 }
 
-// ─── Data ─────────────────────────────────────────────────────────────────────
+interface Appointment {
+  id: string;
+  patient: string;
+  initials: string;
+  time: string;
+  department: string;
+  type: "In-person" | "Telemedicine";
+  doctor: string;
+  avatarColor: string;
+}
 
-const navItems: NavItem[] = [
-  { label: "Dashboard", icon: <LayoutDashboard className="w-4 h-4" />, active: true },
-  { label: "Patients", icon: <Users className="w-4 h-4" /> },
-  { label: "Appointments", icon: <CalendarDays className="w-4 h-4" /> },
-  { label: "Lab Reports", icon: <FlaskConical className="w-4 h-4" /> },
-  { label: "Prescriptions", icon: <Pill className="w-4 h-4" /> },
-  { label: "Records", icon: <FileText className="w-4 h-4" /> },
+interface AiInsight {
+  id: string;
+  type: "warning" | "success" | "info";
+  title: string;
+  description: string;
+  time: string;
+}
+
+interface ActivityItem {
+  id: string;
+  icon: React.ReactNode;
+  text: string;
+  sub: string;
+  time: string;
+}
+
+// ─── Mock Data ─────────────────────────────────────────────────────────────────
+
+const NAV_ITEMS: NavItem[] = [
+  { id: "dashboard", label: "Dashboard", icon: <LayoutDashboard className="h-4 w-4" /> },
+  { id: "patients", label: "Patients", icon: <Users className="h-4 w-4" />, badge: 3 },
+  { id: "appointments", label: "Appointments", icon: <CalendarDays className="h-4 w-4" /> },
+  { id: "ai-assistant", label: "AI Assistant", icon: <Brain className="h-4 w-4" /> },
+  { id: "analytics", label: "Analytics", icon: <BarChart3 className="h-4 w-4" /> },
+  { id: "billing", label: "Billing", icon: <CreditCard className="h-4 w-4" /> },
 ];
 
-const stats: StatCard[] = [
+const STAT_CARDS: StatCard[] = [
   {
     label: "Total Patients",
-    value: "2,841",
-    change: "+12% this month",
+    value: "4,291",
+    delta: "+8.2% this month",
     positive: true,
-    icon: <Users className="w-4 h-4" />,
+    icon: <Users className="h-4 w-4" />,
+    accent: "emerald",
   },
   {
-    label: "Today's Appointments",
-    value: "38",
-    change: "+4 from yesterday",
+    label: "Monthly Revenue",
+    value: "$128,400",
+    delta: "+14.5% vs last month",
     positive: true,
-    icon: <CalendarDays className="w-4 h-4" />,
+    icon: <DollarSign className="h-4 w-4" />,
+    accent: "violet",
   },
   {
-    label: "Avg. Wait Time",
-    value: "14 min",
-    change: "-3 min improved",
+    label: "Active Appointments",
+    value: "52",
+    delta: "+6 from yesterday",
     positive: true,
-    icon: <Clock className="w-4 h-4" />,
+    icon: <CalendarDays className="h-4 w-4" />,
+    accent: "sky",
   },
   {
     label: "Critical Cases",
-    value: "6",
-    change: "+2 since morning",
+    value: "7",
+    delta: "+2 since morning",
     positive: false,
-    icon: <Activity className="w-4 h-4" />,
+    icon: <Activity className="h-4 w-4" />,
+    accent: "rose",
   },
 ];
 
-const patients: Patient[] = [
-  { name: "Sarah Okonkwo", initials: "SO", condition: "Cardiology", time: "09:00 AM", status: "Confirmed" },
-  { name: "James Merritt", initials: "JM", condition: "Neurology", time: "09:45 AM", status: "Completed" },
-  { name: "Priya Nair", initials: "PN", condition: "Pediatrics", time: "10:30 AM", status: "Pending" },
-  { name: "Carlos Ruiz", initials: "CR", condition: "Orthopedics", time: "11:15 AM", status: "Confirmed" },
-  { name: "Aiko Tanaka", initials: "AT", condition: "Dermatology", time: "12:00 PM", status: "Pending" },
+const PATIENTS: Patient[] = [
+  { id: "p1", name: "Sarah Okonkwo", initials: "SO", age: 34, department: "Cardiology", lastVisit: "Today, 09:00", status: "Active", avatarColor: "bg-emerald-500/10 text-emerald-600" },
+  { id: "p2", name: "James Merritt", initials: "JM", age: 58, department: "Neurology", lastVisit: "Today, 09:45", status: "Stable", avatarColor: "bg-sky-500/10 text-sky-600" },
+  { id: "p3", name: "Priya Nair", initials: "PN", age: 8, department: "Pediatrics", lastVisit: "Today, 10:30", status: "Stable", avatarColor: "bg-violet-500/10 text-violet-600" },
+  { id: "p4", name: "Carlos Ruiz", initials: "CR", age: 47, department: "Orthopedics", lastVisit: "Yesterday", status: "Active", avatarColor: "bg-orange-500/10 text-orange-600" },
+  { id: "p5", name: "Aiko Tanaka", initials: "AT", age: 29, department: "Dermatology", lastVisit: "Yesterday", status: "Discharged", avatarColor: "bg-pink-500/10 text-pink-600" },
+  { id: "p6", name: "Elias Nakamura", initials: "EN", age: 71, department: "Geriatrics", lastVisit: "2 days ago", status: "Critical", avatarColor: "bg-rose-500/10 text-rose-600" },
 ];
 
-const statusColors: Record<Patient["status"], string> = {
-  Confirmed: "bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950 dark:text-emerald-300",
-  Pending: "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950 dark:text-amber-300",
-  Completed: "bg-muted text-muted-foreground border-border",
+const APPOINTMENTS: Appointment[] = [
+  { id: "a1", patient: "Sarah Okonkwo", initials: "SO", time: "10:00 AM", department: "Cardiology", type: "In-person", doctor: "Dr. Patel", avatarColor: "bg-emerald-500/10 text-emerald-600" },
+  { id: "a2", patient: "Liam Foster", initials: "LF", time: "10:45 AM", department: "General Medicine", type: "Telemedicine", doctor: "Dr. Nwosu", avatarColor: "bg-sky-500/10 text-sky-600" },
+  { id: "a3", patient: "Maria Costa", initials: "MC", time: "11:30 AM", department: "Endocrinology", type: "In-person", doctor: "Dr. Huang", avatarColor: "bg-violet-500/10 text-violet-600" },
+  { id: "a4", patient: "Kwame Asante", initials: "KA", time: "12:15 PM", department: "Pulmonology", type: "In-person", doctor: "Dr. Patel", avatarColor: "bg-amber-500/10 text-amber-600" },
+  { id: "a5", patient: "Nina Petrova", initials: "NP", time: "01:00 PM", department: "Rheumatology", type: "Telemedicine", doctor: "Dr. Nwosu", avatarColor: "bg-pink-500/10 text-pink-600" },
+];
+
+const AI_INSIGHTS: AiInsight[] = [
+  {
+    id: "ai1",
+    type: "warning",
+    title: "Elevated readmission risk",
+    description: "Elias Nakamura (71, Geriatrics) shows 82% readmission probability within 30 days. Review discharge plan.",
+    time: "Just now",
+  },
+  {
+    id: "ai2",
+    type: "success",
+    title: "Optimal scheduling detected",
+    description: "Wednesday afternoon has 34% lower no-show rates. AI recommends prioritising complex cases then.",
+    time: "12 min ago",
+  },
+  {
+    id: "ai3",
+    type: "info",
+    title: "Drug interaction alert",
+    description: "Potential moderate interaction flagged for Carlos Ruiz's updated prescription. Manual review advised.",
+    time: "38 min ago",
+  },
+];
+
+const ACTIVITY: ActivityItem[] = [
+  { id: "ac1", icon: <FlaskConical className="h-3.5 w-3.5" />, text: "Lab results uploaded", sub: "James Merritt · Neurology", time: "3 min ago" },
+  { id: "ac2", icon: <Pill className="h-3.5 w-3.5" />, text: "Prescription issued", sub: "Priya Nair · Pediatrics", time: "21 min ago" },
+  { id: "ac3", icon: <Users className="h-3.5 w-3.5" />, text: "New patient registered", sub: "Maria Costa · Endocrinology", time: "1 hr ago" },
+  { id: "ac4", icon: <CalendarDays className="h-3.5 w-3.5" />, text: "Appointment rescheduled", sub: "Sarah Okonkwo · Cardiology", time: "2 hr ago" },
+  { id: "ac5", icon: <Shield className="h-3.5 w-3.5" />, text: "Insurance pre-auth approved", sub: "Kwame Asante · Pulmonology", time: "3 hr ago" },
+];
+
+// ─── Status Config ──────────────────────────────────────────────────────────────
+
+const STATUS_CONFIG: Record<Patient["status"], { label: string; className: string }> = {
+  Active:     { label: "Active",     className: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300" },
+  Stable:     { label: "Stable",     className: "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300" },
+  Critical:   { label: "Critical",   className: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800 dark:bg-rose-950 dark:text-rose-300" },
+  Discharged: { label: "Discharged", className: "border-border bg-muted text-muted-foreground" },
 };
 
-// ─── Sidebar ──────────────────────────────────────────────────────────────────
+const INSIGHT_CONFIG = {
+  warning: { icon: <AlertCircle className="h-4 w-4 text-amber-500" />, bar: "bg-amber-400" },
+  success: { icon: <CheckCircle2 className="h-4 w-4 text-emerald-500" />, bar: "bg-emerald-400" },
+  info:    { icon: <Zap className="h-4 w-4 text-sky-500" />,            bar: "bg-sky-400" },
+};
 
-function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
+const ACCENT_MAP: Record<string, { ring: string; bg: string; text: string }> = {
+  emerald: { ring: "ring-emerald-500/20", bg: "bg-emerald-500/10", text: "text-emerald-600" },
+  violet:  { ring: "ring-violet-500/20",  bg: "bg-violet-500/10",  text: "text-violet-600"  },
+  sky:     { ring: "ring-sky-500/20",     bg: "bg-sky-500/10",     text: "text-sky-600"     },
+  rose:    { ring: "ring-rose-500/20",    bg: "bg-rose-500/10",    text: "text-rose-600"    },
+};
+
+// ─── Sidebar ───────────────────────────────────────────────────────────────────
+
+interface SidebarProps {
+  active: string;
+  onSelect: (id: string) => void;
+  open: boolean;
+  onClose: () => void;
+  onLogout: () => void;
+}
+
+function Sidebar({ active, onSelect, open, onClose, onLogout }: SidebarProps) {
   return (
     <>
-      {/* Overlay (mobile) */}
       {open && (
         <div
-          className="fixed inset-0 z-20 bg-black/30 lg:hidden"
+          className="fixed inset-0 z-20 bg-black/40 backdrop-blur-sm lg:hidden"
           onClick={onClose}
+          aria-hidden="true"
         />
       )}
 
       <aside
-        className={`
-          fixed top-0 left-0 z-30 h-full w-60 bg-background border-r border-border flex flex-col
-          transition-transform duration-200
-          ${open ? "translate-x-0" : "-translate-x-full"}
-          lg:translate-x-0 lg:static lg:z-auto
-        `}
+        className={`fixed inset-y-0 left-0 z-30 flex w-[220px] flex-col border-r border-border bg-background transition-transform duration-200 ease-in-out
+          ${open ? "translate-x-0" : "-translate-x-full"} lg:static lg:translate-x-0`}
       >
         {/* Logo */}
-        <div className="flex items-center gap-2.5 px-5 py-5 border-b border-border">
-          <div className="w-8 h-8 rounded-lg bg-[#0F6E56] flex items-center justify-center flex-shrink-0">
-            <HeartPulse className="w-4 h-4 text-white" />
+        <div className="flex h-14 items-center gap-2.5 border-b border-border px-5">
+          <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 shadow-sm shadow-emerald-600/30">
+            <HeartPulse className="h-3.5 w-3.5 text-white" strokeWidth={2.2} />
           </div>
-          <span className="font-semibold text-base tracking-tight text-foreground">
-            Meridian Health
-          </span>
+          <span className="text-[15px] font-semibold tracking-tight text-foreground">Clinic OS</span>
           <button
-            className="ml-auto lg:hidden text-muted-foreground hover:text-foreground"
+            className="ml-auto text-muted-foreground hover:text-foreground lg:hidden"
             onClick={onClose}
+            aria-label="Close sidebar"
           >
-            <X className="w-4 h-4" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Nav */}
-        <nav className="flex-1 px-3 py-4 space-y-0.5 overflow-y-auto">
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground px-3 mb-3 font-medium">
-            Main Menu
+        <nav className="flex-1 space-y-0.5 overflow-y-auto px-3 py-4" aria-label="Main navigation">
+          <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+            Workspace
           </p>
-          {navItems.map((item) => (
-            <button
-              key={item.label}
-              className={`
-                w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-colors text-left
-                ${
-                  item.active
-                    ? "bg-[#0F6E56]/10 text-[#0F6E56] font-medium"
+
+          {NAV_ITEMS.map((item) => {
+            const isActive = active === item.id;
+            return (
+              <button
+                key={item.id}
+                onClick={() => { onSelect(item.id); onClose(); }}
+                className={`group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-all duration-150 text-left
+                  ${isActive
+                    ? "bg-emerald-600/10 font-medium text-emerald-700 dark:text-emerald-400"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground"
-                }
-              `}
-            >
-              {item.icon}
-              {item.label}
-              {item.active && (
-                <ChevronRight className="w-3.5 h-3.5 ml-auto text-[#0F6E56]" />
-              )}
+                  }`}
+              >
+                <span className={isActive ? "text-emerald-600" : ""}>{item.icon}</span>
+                <span className="flex-1">{item.label}</span>
+                {item.badge && (
+                  <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-emerald-600 px-1 text-[10px] font-semibold text-white">
+                    {item.badge}
+                  </span>
+                )}
+                {isActive && <ChevronRight className="h-3.5 w-3.5 text-emerald-600" />}
+              </button>
+            );
+          })}
+
+          <div className="pt-2">
+            <Separator className="mb-3" />
+            <p className="mb-2 px-3 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground/60">
+              Account
+            </p>
+            <button className="group flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-muted-foreground transition-all hover:bg-muted hover:text-foreground text-left">
+              <Settings className="h-4 w-4" />
+              Settings
             </button>
-          ))}
-
-          <Separator className="my-3" />
-
-          <p className="text-[10px] uppercase tracking-widest text-muted-foreground px-3 mb-3 font-medium">
-            System
-          </p>
-          <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-muted-foreground hover:bg-muted hover:text-foreground transition-colors text-left">
-            <Settings className="w-4 h-4" />
-            Settings
-          </button>
+          </div>
         </nav>
 
-        {/* Doctor Profile */}
-        <div className="px-3 py-4 border-t border-border">
-          <div className="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-muted transition-colors cursor-pointer">
-            <Avatar className="w-8 h-8">
-              <AvatarFallback className="bg-[#0F6E56]/10 text-[#0F6E56] text-xs font-medium">
-                DR
+        {/* User */}
+        <div className="border-t border-border p-3">
+          <div className="flex items-center gap-3 rounded-lg px-3 py-2.5">
+            <Avatar className="h-8 w-8 shrink-0">
+              <AvatarFallback className="bg-emerald-500/10 text-[12px] font-medium text-emerald-700">
+                RN
               </AvatarFallback>
             </Avatar>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium text-foreground truncate">Dr. Rachel Nwosu</p>
-              <p className="text-xs text-muted-foreground truncate">Cardiologist</p>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[13px] font-medium text-foreground">Dr. Rachel Nwosu</p>
+              <p className="truncate text-[11px] text-muted-foreground">Chief of Medicine</p>
             </div>
+            <button
+              onClick={onLogout}
+              aria-label="Sign out"
+              className="text-muted-foreground transition-colors hover:text-destructive"
+            >
+              <LogOut className="h-3.5 w-3.5" />
+            </button>
           </div>
         </div>
       </aside>
@@ -197,211 +320,276 @@ function Sidebar({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-// ─── Top Navbar ───────────────────────────────────────────────────────────────
+// ─── Navbar ────────────────────────────────────────────────────────────────────
 
-function Navbar({ onMenuClick }: { onMenuClick: () => void }) {
+interface NavbarProps {
+  onMenuClick: () => void;
+}
+
+function Navbar({ onMenuClick }: NavbarProps) {
   return (
-    <header className="h-14 border-b border-border bg-background flex items-center px-4 gap-4 sticky top-0 z-10">
+    <header className="sticky top-0 z-10 flex h-14 items-center gap-4 border-b border-border bg-background/80 px-4 backdrop-blur-md sm:px-6">
       <button
-        className="lg:hidden text-muted-foreground hover:text-foreground"
+        className="text-muted-foreground transition-colors hover:text-foreground lg:hidden"
         onClick={onMenuClick}
+        aria-label="Open menu"
       >
-        <Menu className="w-5 h-5" />
+        <Menu className="h-5 w-5" />
       </button>
 
-      {/* Search */}
-      <div className="flex items-center gap-2 bg-muted/60 border border-border rounded-lg px-3 py-1.5 flex-1 max-w-sm">
-        <Search className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
+      <div className="flex flex-1 items-center gap-2 rounded-lg border border-border bg-muted/40 px-3 py-2 max-w-sm">
+        <Search className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
         <input
-          type="text"
-          placeholder="Search patients, records…"
-          className="bg-transparent text-sm text-foreground placeholder:text-muted-foreground outline-none w-full"
+          type="search"
+          placeholder="Search patients, appointments…"
+          className="w-full bg-transparent text-sm text-foreground placeholder:text-muted-foreground focus:outline-none"
+          aria-label="Search"
         />
+        <kbd className="hidden rounded border border-border bg-background px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground sm:inline-block">
+          ⌘K
+        </kbd>
       </div>
 
-      <div className="ml-auto flex items-center gap-2">
-        {/* Notification */}
-        <Button variant="ghost" size="icon" className="relative w-9 h-9">
-          <Bell className="w-4 h-4" />
-          <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 bg-[#0F6E56] rounded-full" />
+      <div className="ml-auto flex items-center gap-1.5">
+        <Button variant="ghost" size="icon" className="relative h-9 w-9" aria-label="Notifications">
+          <Bell className="h-4 w-4" />
+          <span className="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-emerald-500 ring-2 ring-background" />
         </Button>
 
-        {/* Avatar */}
-        <Avatar className="w-8 h-8 cursor-pointer">
-          <AvatarFallback className="bg-[#0F6E56]/10 text-[#0F6E56] text-xs font-medium">
-            DR
-          </AvatarFallback>
-        </Avatar>
+        <div className="h-5 w-px bg-border mx-1" />
+
+        <div className="flex items-center gap-2.5">
+          <Avatar className="h-8 w-8 cursor-pointer">
+            <AvatarFallback className="bg-emerald-500/10 text-[12px] font-medium text-emerald-700">
+              RN
+            </AvatarFallback>
+          </Avatar>
+          <div className="hidden sm:block">
+            <p className="text-[13px] font-medium leading-none text-foreground">Dr. Nwosu</p>
+            <p className="mt-0.5 text-[11px] text-muted-foreground">Chief of Medicine</p>
+          </div>
+        </div>
       </div>
     </header>
   );
 }
 
-// ─── Stat Cards ───────────────────────────────────────────────────────────────
+// ─── Stat Cards ────────────────────────────────────────────────────────────────
 
 function StatCards() {
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
-      {stats.map((s) => (
-        <Card key={s.label} className="rounded-xl border-border shadow-none">
-          <CardContent className="p-5">
-            <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                {s.label}
-              </p>
-              <div className="w-7 h-7 rounded-md bg-muted flex items-center justify-center text-muted-foreground">
-                {s.icon}
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {STAT_CARDS.map((card) => {
+        const accent = ACCENT_MAP[card.accent];
+        return (
+          <Card
+            key={card.label}
+            className="group relative overflow-hidden rounded-xl border-border shadow-none transition-shadow duration-200 hover:shadow-md hover:shadow-black/5"
+          >
+            <CardContent className="p-5">
+              <div className="flex items-start justify-between">
+                <div
+                  className={`flex h-9 w-9 items-center justify-center rounded-xl ring-1 ${accent.bg} ${accent.text} ${accent.ring}`}
+                >
+                  {card.icon}
+                </div>
+                <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
-            </div>
-            <p className="text-2xl font-semibold tracking-tight text-foreground mb-1">
-              {s.value}
-            </p>
-            <p
-              className={`text-xs flex items-center gap-1 ${
-                s.positive ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"
-              }`}
-            >
-              <TrendingUp className="w-3 h-3" />
-              {s.change}
-            </p>
-          </CardContent>
-        </Card>
-      ))}
+
+              <div className="mt-4">
+                <p className="text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground">
+                  {card.label}
+                </p>
+                <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
+                  {card.value}
+                </p>
+                <p className={`mt-1.5 flex items-center gap-1 text-xs ${card.positive ? "text-emerald-600" : "text-rose-500"}`}>
+                  {card.positive
+                    ? <TrendingUp className="h-3 w-3" />
+                    : <TrendingDown className="h-3 w-3" />
+                  }
+                  {card.delta}
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })}
     </div>
   );
 }
 
-// ─── Appointments Table ───────────────────────────────────────────────────────
+// ─── Recent Patients ────────────────────────────────────────────────────────────
 
-function AppointmentsTable() {
+function RecentPatients() {
   return (
     <Card className="rounded-xl border-border shadow-none">
-      <CardHeader className="px-6 py-4 flex flex-row items-center justify-between">
-        <CardTitle className="text-sm font-semibold text-foreground">
-          Today's Appointments
-        </CardTitle>
-        <Button
-          variant="ghost"
-          size="sm"
-          className="text-xs text-[#1D9E75] hover:text-[#0F6E56] h-auto py-1"
-        >
-          View all
+      <CardHeader className="flex flex-row items-center justify-between px-6 py-4">
+        <CardTitle className="text-sm font-semibold text-foreground">Recent Patients</CardTitle>
+        <Button variant="ghost" size="sm" className="h-auto gap-1 py-1 text-[12px] text-emerald-600 hover:text-emerald-700">
+          View all <ChevronRight className="h-3 w-3" />
         </Button>
       </CardHeader>
       <Separator />
       <CardContent className="p-0">
-        <table className="w-full text-sm">
-          <thead>
-            <tr className="border-b border-border bg-muted/30">
-              <th className="text-left text-xs text-muted-foreground font-medium px-6 py-3">Patient</th>
-              <th className="text-left text-xs text-muted-foreground font-medium px-4 py-3 hidden sm:table-cell">Department</th>
-              <th className="text-left text-xs text-muted-foreground font-medium px-4 py-3 hidden md:table-cell">Time</th>
-              <th className="text-left text-xs text-muted-foreground font-medium px-4 py-3">Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {patients.map((p, i) => (
-              <tr
-                key={p.name}
-                className={`transition-colors hover:bg-muted/30 ${
-                  i !== patients.length - 1 ? "border-b border-border/60" : ""
+        <div className="divide-y divide-border/60">
+          {PATIENTS.map((patient) => {
+            const s = STATUS_CONFIG[patient.status];
+            return (
+              <div
+                key={patient.id}
+                className="flex items-center gap-4 px-6 py-3.5 transition-colors hover:bg-muted/30"
+              >
+                <Avatar className="h-8 w-8 shrink-0">
+                  <AvatarFallback className={`text-[11px] font-semibold ${patient.avatarColor}`}>
+                    {patient.initials}
+                  </AvatarFallback>
+                </Avatar>
+
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13.5px] font-medium text-foreground">{patient.name}</p>
+                  <p className="text-[12px] text-muted-foreground">
+                    {patient.age}y · {patient.department}
+                  </p>
+                </div>
+
+                <div className="hidden flex-col items-end gap-1 sm:flex">
+                  <Badge variant="outline" className={`text-[11px] font-medium ${s.className}`}>
+                    {s.label}
+                  </Badge>
+                  <span className="text-[11px] text-muted-foreground">{patient.lastVisit}</span>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      </CardContent>
+    </Card>
+  );
+}
+
+// ─── Upcoming Appointments ──────────────────────────────────────────────────────
+
+function UpcomingAppointments() {
+  return (
+    <Card className="rounded-xl border-border shadow-none">
+      <CardHeader className="flex flex-row items-center justify-between px-6 py-4">
+        <CardTitle className="text-sm font-semibold text-foreground">Upcoming Appointments</CardTitle>
+        <Button variant="ghost" size="sm" className="h-auto gap-1 py-1 text-[12px] text-emerald-600 hover:text-emerald-700">
+          View all <ChevronRight className="h-3 w-3" />
+        </Button>
+      </CardHeader>
+      <Separator />
+      <CardContent className="p-0">
+        <div className="divide-y divide-border/60">
+          {APPOINTMENTS.map((appt) => (
+            <div
+              key={appt.id}
+              className="flex items-center gap-4 px-6 py-3.5 transition-colors hover:bg-muted/30"
+            >
+              <div className="flex w-14 shrink-0 flex-col items-center rounded-lg bg-muted/60 py-1.5">
+                <Clock className="mb-0.5 h-3 w-3 text-muted-foreground" />
+                <span className="text-[11px] font-semibold text-foreground">{appt.time}</span>
+              </div>
+
+              <Avatar className="h-8 w-8 shrink-0">
+                <AvatarFallback className={`text-[11px] font-semibold ${appt.avatarColor}`}>
+                  {appt.initials}
+                </AvatarFallback>
+              </Avatar>
+
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-[13.5px] font-medium text-foreground">{appt.patient}</p>
+                <p className="text-[12px] text-muted-foreground">
+                  {appt.department} · {appt.doctor}
+                </p>
+              </div>
+
+              <Badge
+                variant="outline"
+                className={`hidden shrink-0 text-[11px] font-medium sm:inline-flex ${
+                  appt.type === "Telemedicine"
+                    ? "border-violet-200 bg-violet-50 text-violet-700 dark:border-violet-800 dark:bg-violet-950 dark:text-violet-300"
+                    : "border-sky-200 bg-sky-50 text-sky-700 dark:border-sky-800 dark:bg-sky-950 dark:text-sky-300"
                 }`}
               >
-                <td className="px-6 py-3.5">
-                  <div className="flex items-center gap-3">
-                    <Avatar className="w-7 h-7 flex-shrink-0">
-                      <AvatarFallback className="bg-[#0F6E56]/10 text-[#0F6E56] text-[10px] font-medium">
-                        {p.initials}
-                      </AvatarFallback>
-                    </Avatar>
-                    <span className="font-medium text-foreground text-sm">{p.name}</span>
-                  </div>
-                </td>
-                <td className="px-4 py-3.5 text-muted-foreground hidden sm:table-cell">
-                  {p.condition}
-                </td>
-                <td className="px-4 py-3.5 text-muted-foreground hidden md:table-cell">
-                  {p.time}
-                </td>
-                <td className="px-4 py-3.5">
-                  <Badge
-                    variant="outline"
-                    className={`text-[11px] font-medium px-2 py-0.5 ${statusColors[p.status]}`}
-                  >
-                    {p.status}
-                  </Badge>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+                {appt.type}
+              </Badge>
+            </div>
+          ))}
+        </div>
       </CardContent>
     </Card>
   );
 }
 
-// ─── Quick Actions ────────────────────────────────────────────────────────────
+// ─── AI Insights Panel ──────────────────────────────────────────────────────────
 
-function QuickActions() {
-  const actions = [
-    { label: "New Appointment", icon: <CalendarDays className="w-4 h-4" />, primary: true },
-    { label: "Add Patient", icon: <Users className="w-4 h-4" /> },
-    { label: "Lab Request", icon: <FlaskConical className="w-4 h-4" /> },
-    { label: "E-Prescription", icon: <Pill className="w-4 h-4" /> },
-  ];
-
+function AiInsightsPanel() {
   return (
     <Card className="rounded-xl border-border shadow-none">
-      <CardHeader className="px-5 py-4">
-        <CardTitle className="text-sm font-semibold text-foreground">Quick Actions</CardTitle>
+      <CardHeader className="flex flex-row items-center gap-2 px-5 py-4">
+        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-500/10">
+          <Sparkles className="h-4 w-4 text-emerald-600" />
+        </div>
+        <CardTitle className="text-sm font-semibold text-foreground">AI Insights</CardTitle>
+        <Badge variant="outline" className="ml-auto border-emerald-200 bg-emerald-50 text-[10px] font-semibold text-emerald-700 dark:border-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">
+          Live
+        </Badge>
       </CardHeader>
       <Separator />
-      <CardContent className="p-4 flex flex-col gap-2">
-        {actions.map((a) => (
-          <Button
-            key={a.label}
-            variant={a.primary ? "default" : "outline"}
-            className={`w-full justify-start gap-2 text-sm h-9 ${
-              a.primary
-                ? "bg-[#0F6E56] hover:bg-[#085041] text-white border-0"
-                : "text-foreground"
-            }`}
-          >
-            {a.icon}
-            {a.label}
-          </Button>
-        ))}
+      <CardContent className="space-y-3 p-4">
+        {AI_INSIGHTS.map((insight) => {
+          const cfg = INSIGHT_CONFIG[insight.type];
+          return (
+            <div
+              key={insight.id}
+              className="group flex gap-3 rounded-lg border border-border/60 bg-muted/20 p-3.5 transition-colors hover:bg-muted/40"
+            >
+              <div className={`mt-0.5 h-full w-0.5 shrink-0 rounded-full ${cfg.bar}`} />
+              <div className="flex-1 space-y-1">
+                <div className="flex items-center gap-2">
+                  {cfg.icon}
+                  <p className="text-[13px] font-medium text-foreground">{insight.title}</p>
+                </div>
+                <p className="text-[12px] leading-relaxed text-muted-foreground">
+                  {insight.description}
+                </p>
+                <p className="text-[11px] text-muted-foreground/60">{insight.time}</p>
+              </div>
+            </div>
+          );
+        })}
       </CardContent>
     </Card>
   );
 }
 
-// ─── Recent Activity ──────────────────────────────────────────────────────────
+// ─── Activity Feed ──────────────────────────────────────────────────────────────
 
-function RecentActivity() {
-  const activities = [
-    { text: "Lab report uploaded for James Merritt", time: "2 min ago", icon: <FlaskConical className="w-3.5 h-3.5" /> },
-    { text: "Prescription issued to Priya Nair", time: "18 min ago", icon: <Pill className="w-3.5 h-3.5" /> },
-    { text: "New patient Carlos Ruiz registered", time: "1 hr ago", icon: <Users className="w-3.5 h-3.5" /> },
-    { text: "Appointment rescheduled for Sarah Okonkwo", time: "2 hr ago", icon: <CalendarDays className="w-3.5 h-3.5" /> },
-  ];
-
+function ActivityFeed() {
   return (
     <Card className="rounded-xl border-border shadow-none">
       <CardHeader className="px-5 py-4">
-        <CardTitle className="text-sm font-semibold text-foreground">Recent Activity</CardTitle>
+        <CardTitle className="text-sm font-semibold text-foreground">Activity Feed</CardTitle>
       </CardHeader>
       <Separator />
-      <CardContent className="p-4 space-y-3">
-        {activities.map((a, i) => (
-          <div key={i} className="flex items-start gap-3">
-            <div className="w-6 h-6 rounded-md bg-muted flex items-center justify-center text-muted-foreground flex-shrink-0 mt-0.5">
-              {a.icon}
+      <CardContent className="p-4 space-y-1">
+        {ACTIVITY.map((item, idx) => (
+          <div key={item.id}>
+            <div className="flex items-start gap-3 rounded-lg px-2 py-2.5 transition-colors hover:bg-muted/30">
+              <div className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground">
+                {item.icon}
+              </div>
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] font-medium text-foreground">{item.text}</p>
+                <p className="text-[12px] text-muted-foreground">{item.sub}</p>
+              </div>
+              <span className="shrink-0 text-[11px] text-muted-foreground/60">{item.time}</span>
             </div>
-            <div>
-              <p className="text-sm text-foreground leading-snug">{a.text}</p>
-              <p className="text-xs text-muted-foreground mt-0.5">{a.time}</p>
-            </div>
+            {idx < ACTIVITY.length - 1 && (
+              <div className="ml-5 w-px h-3 bg-border/40 ml-[22px]" />
+            )}
           </div>
         ))}
       </CardContent>
@@ -409,53 +597,62 @@ function RecentActivity() {
   );
 }
 
-// ─── Main Dashboard ───────────────────────────────────────────────────────────
+// ─── Dashboard Page ─────────────────────────────────────────────────────────────
 
-export default function ClinicDashboard() {
+export default function Dashboard() {
+  const navigate = useNavigate();
+  const [activeNav, setActiveNav] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    navigate("/", { replace: true });
+  };
+
   return (
-    <div className="flex h-screen bg-muted/30 overflow-hidden font-sans">
+    <div className="flex h-screen overflow-hidden bg-muted/20">
+      <Sidebar
+        active={activeNav}
+        onSelect={setActiveNav}
+        open={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
+        onLogout={handleLogout}
+      />
 
-      {/* Sidebar */}
-      <Sidebar open={sidebarOpen} onClose={() => setSidebarOpen(false)} />
-
-      {/* Main */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden">
-
-        {/* Navbar */}
+      <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
         <Navbar onMenuClick={() => setSidebarOpen(true)} />
 
-        {/* Content */}
-        <main className="flex-1 overflow-y-auto px-4 sm:px-6 py-6 space-y-6">
+        <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
+          <div className="mx-auto max-w-7xl space-y-6">
 
-          {/* Page Header */}
-          <div>
-            <h1 className="text-xl font-semibold tracking-tight text-foreground">
-              Good morning, Dr. Nwosu 👋
-            </h1>
-            <p className="text-sm text-muted-foreground mt-0.5">
-              Here's what's happening at your clinic today.
-            </p>
-          </div>
-
-          {/* Stats */}
-          <StatCards />
-
-          {/* Bottom Grid */}
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-            {/* Appointments Table — takes 2 cols */}
-            <div className="lg:col-span-2">
-              <AppointmentsTable />
+            {/* Page header */}
+            <div>
+              <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                Good morning, Dr. Nwosu 👋
+              </h1>
+              <p className="mt-0.5 text-[13.5px] text-muted-foreground">
+                Monday, {new Date().toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })} · All systems operational
+              </p>
             </div>
 
-            {/* Right column */}
-            <div className="flex flex-col gap-4">
-              <QuickActions />
-              <RecentActivity />
+            {/* Stats */}
+            <StatCards />
+
+            {/* Main grid */}
+            <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
+              {/* Left: Patients + Appointments */}
+              <div className="space-y-4 xl:col-span-2">
+                <RecentPatients />
+                <UpcomingAppointments />
+              </div>
+
+              {/* Right: AI Insights + Activity */}
+              <div className="space-y-4">
+                <AiInsightsPanel />
+                <ActivityFeed />
+              </div>
             </div>
           </div>
-
         </main>
       </div>
     </div>
