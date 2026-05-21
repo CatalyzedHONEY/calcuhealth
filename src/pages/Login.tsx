@@ -7,11 +7,10 @@ import {
   useEffect
 } from "react"
 
-import {
-  createAppointment,
-  getAppointments,
-  getTodayAppointments
-} from "../services/appointments/appointments.service"
+import { useAppointments } from "../hooks/useAppointments"
+import { useCreateAppointment } from "../hooks/useCreateAppointment"
+import { useUpdateAppointment } from "../hooks/useUpdateAppointment"
+
 
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
@@ -134,9 +133,34 @@ function GlobalError({ message }: GlobalErrorProps) {
 }
  
 // ─── Page ──────────────────────────────────────────────────────────────────
- 
+
 export default function LoginPage() {
   const navigate = useNavigate();
+
+  const {
+  appointments,
+  loading: appointmentsLoading,
+  error: appointmentsError
+} = useAppointments()
+
+const {
+  create,
+  loading: createLoading,
+  error: createError
+} = useCreateAppointment()
+
+
+const {
+  update,
+  loading: updateLoading,
+  error: updateError
+} = useUpdateAppointment()
+
+
+
+
+
+  
  
   const [form, setForm] = useState<LoginFormState>({ email: "", password: "" });
   const [error, setError] = useState<LoginError>({ field: null, message: "" });
@@ -278,6 +302,18 @@ export default function LoginPage() {
  
   const emailHasError = error.field === "email";
   const passwordHasError = error.field === "password";
+
+  useEffect(() => {
+  console.log("HOOK:", {
+  appointments,
+  appointmentsLoading,
+  appointmentsError
+})
+}, [
+  appointments,
+  appointmentsLoading,
+  appointmentsError
+])
 
   
  
