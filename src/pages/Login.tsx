@@ -1,5 +1,10 @@
 "use client";
  
+
+
+
+
+
 import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
@@ -199,7 +204,9 @@ export default function LoginPage() {
  
   const emailHasError = error.field === "email";
   const passwordHasError = error.field === "password";
+
  
+
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-10">
  

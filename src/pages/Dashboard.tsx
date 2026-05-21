@@ -1,5 +1,9 @@
 "use client";
 
+import { useEffect } from "react"
+
+import { createAppointment } from "../services/appointments/appointments.service"
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
@@ -608,6 +612,45 @@ export default function Dashboard() {
     await supabase.auth.signOut();
     navigate("/", { replace: true });
   };
+
+  async function testAppointmentService() {
+  try {
+
+    const result =
+      await createAppointment({
+
+        tenantId:
+          "e8b71fd2-8377-4af6-b29a-49a914d07a0a",
+
+        patientId:
+          "06611b89-deea-4723-98fe-33f334647bd2",
+
+        doctorId:
+          "e4cb8b42-a1e4-424a-8a0b-591b3f8e1fa6",
+
+        startAt:
+          new Date().toISOString(),
+
+        endAt:
+          new Date(
+            Date.now()
+            + 30 * 60000
+          ).toISOString(),
+
+        reason:
+          "Service layer test"
+      })
+
+    console.log(result)
+
+  } catch (error) {
+    console.error(error)
+  }
+}
+
+useEffect(() => {
+  testAppointmentService()
+}, [])
 
   return (
     <div className="flex h-screen overflow-hidden bg-muted/20">
