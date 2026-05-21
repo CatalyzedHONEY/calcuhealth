@@ -34,5 +34,14 @@ export function validateCreateAppointment(
     )
   }
 
+  if (
+  new Date(input.startAt) <
+  new Date()
+) {
+  throw new Error(
+    "Cannot schedule appointments in the past"
+  )
+}
+
   return input
 }

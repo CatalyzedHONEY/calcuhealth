@@ -1,11 +1,18 @@
 "use client";
  
 
+import {
+  useState,
+  useCallback,
+  useEffect
+} from "react"
 
+import {
+  createAppointment,
+  getAppointments,
+  getTodayAppointments
+} from "../services/appointments/appointments.service"
 
-
-
-import { useState, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
@@ -146,67 +153,134 @@ export default function LoginPage() {
     },
     [error.field]
   );
- 
-  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setError({ field: null, message: "" });
- 
-    const { email, password } = form;
-    const trimmedEmail = email.trim();
- 
-    // Client-side validation
-    if (!trimmedEmail) {
-      setError({ field: "email", message: "Email is required." });
-      return;
-    }
-    if (!validateEmail(trimmedEmail)) {
-      setError({ field: "email", message: "Enter a valid email address." });
-      return;
-    }
-    if (!password) {
-      setError({ field: "password", message: "Password is required." });
-      return;
-    }
-    if (password.length < 6) {
+
+  const handleSubmit = async (
+  e: React.FormEvent<HTMLFormElement>
+) => {
+
+  e.preventDefault()
+
+  setError({
+    field: null,
+    message: ""
+  })
+
+  const {
+    email,
+    password
+  } = form
+
+  const trimmedEmail =
+    email.trim()
+
+  if (!trimmedEmail) {
+    setError({
+      field: "email",
+      message:
+        "Email is required."
+    })
+
+    return
+  }
+
+  if (
+    !validateEmail(
+      trimmedEmail
+    )
+  ) {
+    setError({
+      field: "email",
+      message:
+        "Enter a valid email address."
+    })
+
+    return
+  }
+
+  
+
+  if (
+    password.length < 6
+  ) {
+
+    setError({
+      field: "password",
+      message:
+        "Password must be at least 6 characters."
+    })
+
+    return
+  }
+
+  setLoading(true)
+
+  try {
+
+    const {
+      error:
+        authError
+    } =
+      await supabase
+        .auth
+        .signInWithPassword({
+          email:
+            trimmedEmail,
+
+          password
+        })
+
+    if (
+      authError
+    ) {
+
       setError({
-        field: "password",
-        message: "Password must be at least 6 characters.",
-      });
-      return;
+        field:
+          "global",
+
+        message:
+          resolveErrorMessage(
+            authError.code
+          )
+      })
+
+      return
     }
- 
-    setLoading(true);
- 
-    try {
-      const { error: authError } = await supabase.auth.signInWithPassword({
-        email: trimmedEmail,
-        password,
-      });
- 
-      if (authError) {
-        setError({
-          field: "global",
-          message: resolveErrorMessage(authError.code),
-        });
-        return;
+
+    navigate(
+      "/dashboard",
+      {
+        replace:
+          true
       }
+    )
+
+  } catch {
+
+    setError({
+      field:
+        "global",
+
+      message:
+        "A network error occurred."
+    })
+
+  } finally {
+
+    setLoading(
+      false
+    )
+
+  }
+
+}
  
-      navigate("/dashboard", { replace: true });
-    } catch {
-      setError({
-        field: "global",
-        message: "A network error occurred. Check your connection.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  };
+
  
   const emailHasError = error.field === "email";
   const passwordHasError = error.field === "password";
 
+  
  
-
   return (
     <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-10">
  
@@ -250,6 +324,8 @@ export default function LoginPage() {
             {/* Email */}
             <div className="space-y-1.5">
               <Label
+ 
+   
                 htmlFor="email"
                 className="text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground"
               >
