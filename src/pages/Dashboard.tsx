@@ -9,6 +9,7 @@ import { useEffect } from "react"
 
 import { createAppointment } from "../services/appointments/appointments.service"
 
+import { useDashboard } from "../hooks/useDashboard"
 
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -121,10 +122,9 @@ const NAV_ITEMS: NavItem[] = [
   { id: "billing", label: "Billing", icon: <CreditCard className="h-4 w-4" /> },
 ];
 
-const STAT_CARDS: StatCard[] = [
+const STAT_CARDS = [
   {
     label: "Total Patients",
-    value: "4,291",
     delta: "+8.2% this month",
     positive: true,
     icon: <Users className="h-4 w-4" />,
@@ -132,7 +132,6 @@ const STAT_CARDS: StatCard[] = [
   },
   {
     label: "Monthly Revenue",
-    value: "$128,400",
     delta: "+14.5% vs last month",
     positive: true,
     icon: <DollarSign className="h-4 w-4" />,
@@ -140,7 +139,6 @@ const STAT_CARDS: StatCard[] = [
   },
   {
     label: "Active Appointments",
-    value: "52",
     delta: "+6 from yesterday",
     positive: true,
     icon: <CalendarDays className="h-4 w-4" />,
@@ -148,13 +146,13 @@ const STAT_CARDS: StatCard[] = [
   },
   {
     label: "Critical Cases",
-    value: "7",
     delta: "+2 since morning",
     positive: false,
     icon: <Activity className="h-4 w-4" />,
     accent: "rose",
   },
-];
+] as const
+
 
 const PATIENTS: Patient[] = [
   { id: "p1", name: "Sarah Okonkwo", initials: "SO", age: 34, department: "Cardiology", lastVisit: "Today, 09:00", status: "Active", avatarColor: "bg-emerald-500/10 text-emerald-600" },
@@ -391,11 +389,20 @@ function Navbar({ onMenuClick }: NavbarProps) {
 
 // ─── Stat Cards ────────────────────────────────────────────────────────────────
 
-function StatCards() {
+interface StatCardsProps {
+  loading: boolean
+  values: string[]
+}
+
+function StatCards({
+  loading,
+  values
+}: StatCardsProps) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-      {STAT_CARDS.map((card) => {
+      {STAT_CARDS.map((card, index) => {
         const accent = ACCENT_MAP[card.accent];
+
         return (
           <Card
             key={card.label}
@@ -408,6 +415,7 @@ function StatCards() {
                 >
                   {card.icon}
                 </div>
+
                 <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
               </div>
 
@@ -415,14 +423,22 @@ function StatCards() {
                 <p className="text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground">
                   {card.label}
                 </p>
+
                 <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">
-                  {card.value}
+                  {loading ? "..." : values[index]}
                 </p>
-                <p className={`mt-1.5 flex items-center gap-1 text-xs ${card.positive ? "text-emerald-600" : "text-rose-500"}`}>
+
+                <p
+                  className={`mt-1.5 flex items-center gap-1 text-xs ${
+                    card.positive
+                      ? "text-emerald-600"
+                      : "text-rose-500"
+                  }`}
+                >
                   {card.positive
                     ? <TrendingUp className="h-3 w-3" />
-                    : <TrendingDown className="h-3 w-3" />
-                  }
+                    : <TrendingDown className="h-3 w-3" />}
+
                   {card.delta}
                 </p>
               </div>
@@ -433,7 +449,6 @@ function StatCards() {
     </div>
   );
 }
-
 // ─── Recent Patients ────────────────────────────────────────────────────────────
 
 function RecentPatients() {
@@ -616,12 +631,26 @@ function ActivityFeed() {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+
   const {
     update,
     loading: workflowLoading,
     error: workflowError
-  } = useUpdateAppointment()
+  } = useUpdateAppointment();
 
+  const {
+    data,
+    loading: dashboardLoading,
+    refresh
+  } = useDashboard();
+
+  // ← INSERT HERE
+  const dashboardStats = [
+    `${data?.doctorLoad ?? 0}%`,
+    String(data?.upcomingCount ?? 0),
+    String(data?.todayAppointments ?? 0),
+    String(data?.queueCount ?? 0),
+  ];
 
   const [activeNav, setActiveNav] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
@@ -700,7 +729,10 @@ export default function Dashboard() {
             </div>
 
             {/* Stats */}
-            <StatCards />
+            <StatCards
+              loading={dashboardLoading}
+              values={dashboardStats}
+            />
 
             {/* Main grid */}
             <div className="grid grid-cols-1 gap-4 xl:grid-cols-3">
