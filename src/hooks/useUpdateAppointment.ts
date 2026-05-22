@@ -1,43 +1,109 @@
-import { useState } from "react"
 
+import {
+  useState
+}
+from "react"
+
+import {
+  transitionAppointmentStatus
+}
+from "../services/appointments/appointments.service"
 export function useUpdateAppointment() {
 
-  const [loading, setLoading] =
-    useState(false)
+  const [
 
-  const [error, setError] =
-    useState<string | null>(null)
+    loading,
 
-  async function update() {
+    setLoading
+
+  ] = useState(
+    false
+  )
+
+  const [
+
+    error,
+
+    setError
+
+  ] = useState<
+    string | null
+  >(
+    null
+  )
+
+  async function update(
+
+    appointmentId: string,
+
+    current: string,
+
+    next: string
+
+  ) {
 
     try {
 
-      setLoading(true)
-
-      setError(null)
-
-      console.log("update hook ready")
-
-    } catch (err) {
-
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Update failed"
+      setLoading(
+        true
       )
 
-    } finally {
+      const result =
 
-      setLoading(false)
+        await transitionAppointmentStatus(
+
+          appointmentId,
+
+          current,
+
+          next
+
+        )
+
+      setError(
+        null
+      )
+
+      return result
+
+    }
+
+    catch (
+      err
+    ) {
+
+      setError(
+
+        err instanceof Error
+
+          ? err.message
+
+          : "Update failed"
+
+      )
+
+      throw err
+
+    }
+
+    finally {
+
+      setLoading(
+        false
+      )
 
     }
 
   }
 
   return {
+
     update,
+
     loading,
+
     error
+
   }
 
 }

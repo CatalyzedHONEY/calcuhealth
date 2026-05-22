@@ -1,3 +1,28 @@
+const STATUS_TRANSITIONS = {
+
+  scheduled: [
+    "checked_in",
+    "cancelled",
+    "no_show"
+  ],
+
+  checked_in: [
+    "in_consultation"
+  ],
+
+  in_consultation: [
+    "completed"
+  ],
+
+  completed: [],
+
+  cancelled: [],
+
+  no_show: []
+
+}
+
+
 export type CreateAppointmentInput = {
   tenantId: string
   patientId: string
@@ -44,4 +69,31 @@ export function validateCreateAppointment(
 }
 
   return input
+}
+export function validateStatusTransition(
+
+  current: string,
+
+  next: string
+
+) {
+
+  const allowed =
+
+    STATUS_TRANSITIONS[
+      current as keyof typeof STATUS_TRANSITIONS
+    ]
+
+  if (
+    !allowed?.includes(next)
+  ) {
+
+    throw new Error(
+
+      `Cannot move appointment from ${current} → ${next}`
+
+    )
+
+  }
+
 }

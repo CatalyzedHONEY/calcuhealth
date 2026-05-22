@@ -35,7 +35,7 @@ export function AppointmentForm() {
 
     await create({
 
-      tenantId: "",
+      tenantId: "e8b71fd2-8377-4af6-b29a-49a914d07a0a",
 
       patientId:
         form.patientId,
@@ -54,9 +54,6 @@ export function AppointmentForm() {
 
     })
 
-    console.log(
-      "appointment created"
-    )
 
   } catch (err) {
 

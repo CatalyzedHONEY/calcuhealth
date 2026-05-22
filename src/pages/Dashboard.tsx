@@ -9,8 +9,14 @@ import { useEffect } from "react"
 
 import { createAppointment } from "../services/appointments/appointments.service"
 
+
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+
+
+import { useUpdateAppointment }
+from "../hooks/useUpdateAppointment"
+
 import { supabase } from "@/lib/supabase";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -610,6 +616,13 @@ function ActivityFeed() {
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const {
+    update,
+    loading: workflowLoading,
+    error: workflowError
+  } = useUpdateAppointment()
+
+
   const [activeNav, setActiveNav] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
@@ -652,6 +665,8 @@ export default function Dashboard() {
     console.error(error)
   }
 }
+
+
 
 //useEffect(() => {
 //  testAppointmentService()

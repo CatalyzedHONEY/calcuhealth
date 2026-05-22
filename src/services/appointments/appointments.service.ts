@@ -9,6 +9,11 @@ import type {
   CreateAppointmentInput
 } from "./appointments.validation"
 
+import {
+  validateStatusTransition
+}
+from "./appointments.validation"
+
 
 async function validateDoctorAvailability(
   doctorId: string,
@@ -164,7 +169,7 @@ export async function getTodayAppointments() {
   return data
 }
 
-export async function updateAppointmentStatus(
+export async function transitionAppointmentStatus(
   id: string,
   status: string
 ) {
@@ -191,6 +196,58 @@ export async function updateAppointmentStatus(
   return data
 }
 
+export async function transistionAppointmentStatus(
+
+  appointmentId: string,
+
+  currentStatus: string,
+
+  nextStatus: string
+
+) {
+
+  validateStatusTransition(
+    currentStatus,
+    nextStatus
+  )
+
+  const {
+    data,
+    error
+  } = await supabase
+
+    .from(
+      "appointments"
+    )
+
+    .update({
+
+      status:
+        nextStatus
+
+    })
+
+    .eq(
+      "id",
+      appointmentId
+    )
+
+    .select()
+
+    .single()
+
+  if (
+    error
+  ) {
+
+    throw error
+
+  }
+
+  return data
+
+}
+
 export async function cancelAppointment(
   id: string
 ) {
@@ -201,3 +258,4 @@ export async function cancelAppointment(
   )
 
 }
+
