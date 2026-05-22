@@ -653,9 +653,9 @@ export default function Dashboard() {
   }
 }
 
-useEffect(() => {
-  testAppointmentService()
-}, [])
+//useEffect(() => {
+//  testAppointmentService()
+//}, [])
 
   return (
     <div className="flex h-screen overflow-hidden bg-muted/20">
