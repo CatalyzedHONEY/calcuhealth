@@ -1,5 +1,10 @@
 "use client";
 
+import {
+  AppointmentForm
+}
+from "@/features/appointments/components/AppointmentForm"
+
 import { useEffect } from "react"
 
 import { createAppointment } from "../services/appointments/appointments.service"
@@ -667,6 +672,7 @@ useEffect(() => {
 
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           <div className="mx-auto max-w-7xl space-y-6">
+            <AppointmentForm />
 
             {/* Page header */}
             <div>
