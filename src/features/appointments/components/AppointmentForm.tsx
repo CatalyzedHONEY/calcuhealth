@@ -1,10 +1,40 @@
-import { useState } from "react"
+
+import { supabase } from "@/lib/supabase/client"
+import { useEffect, useState } from "react"
+
 
 import {
   useCreateAppointment
 } from "@/hooks/useCreateAppointment"
 
 export function AppointmentForm() {
+
+  const [tenantId, setTenantId] =
+  useState<string | null>(null)
+  useEffect(() => {
+  async function loadTenant() {
+
+    const {
+      data: { user }
+    } =
+      await supabase.auth.getUser()
+
+    if (!user) return
+
+    const { data } =
+      await supabase
+        .from("profiles")
+        .select("clinic_id")
+        .eq("id", user.id)
+        .single()
+
+    setTenantId(data?.clinic_id ?? null)
+    console.log("LOADED TENANT:", data)
+  }
+
+  loadTenant()
+
+}, [])
 
   const [form, setForm] =
     useState({
@@ -33,9 +63,16 @@ export function AppointmentForm() {
 
   try {
 
+
+    const {
+      data: { user }
+    } = await supabase.auth.getUser()
+  
+
+
     await create({
 
-      tenantId: "e8b71fd2-8377-4af6-b29a-49a914d07a0a",
+      tenantId: tenantId,
 
       patientId:
         form.patientId,
@@ -156,11 +193,12 @@ export function AppointmentForm() {
       <button
         onClick={handleSubmit}
         disabled={
-          !form.doctorId ||
-          !form.patientId ||
-          !form.startAt ||
-          !form.endAt ||
-          !form.reason
+         !tenantId ||
+         !form.doctorId ||
+         !form.patientId ||
+         !form.startAt ||
+         !form.endAt ||
+         !form.reason
         }
         className="rounded-md bg-emerald-600 px-4 py-2 text-white disabled:opacity-40"
       >
