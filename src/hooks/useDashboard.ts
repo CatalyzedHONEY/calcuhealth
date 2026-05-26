@@ -1,87 +1,191 @@
 import { useEffect, useState } from "react"
 
-type DashboardData = {
+import {
 
-  todayAppointments: number
-
-  queueCount: number
-
-  upcomingCount: number
-
-  doctorLoad: number
+getAppointments
 
 }
 
-export function useDashboard() {
+from "../services/appointments/appointments.service"
 
-  const [
+type DashboardData = {
 
-    data,
+todayAppointments:number
 
-    setData
+queueCount:number
 
-  ] = useState<DashboardData>({
+upcomingCount:number
 
-    todayAppointments: 0,
+doctorLoad:number
 
-    queueCount: 0,
+}
 
-    upcomingCount: 0,
+export function useDashboard(){
 
-    doctorLoad: 0
+const [
 
-  })
+data,
 
-  const [
+setData
 
-    loading,
+]
 
-    setLoading
+=
 
-  ] = useState(true)
+useState<DashboardData>({
 
-  async function load() {
+todayAppointments:0,
 
-    try {
+queueCount:0,
 
-      setLoading(true)
+upcomingCount:0,
 
-      setData({
+doctorLoad:0
 
-        todayAppointments: 14,
+})
 
-        queueCount: 6,
+const [
 
-        upcomingCount: 22,
+loading,
 
-        doctorLoad: 78
+setLoading
 
-      })
+]
 
-    }
+=
 
-    finally {
+useState(
 
-      setLoading(false)
+true
 
-    }
+)
 
-  }
+async function load(){
 
-  useEffect(() => {
+try{
 
-    load()
+setLoading(
 
-  }, [])
+true
 
-  return {
+)
 
-    data,
+const appointments=
 
-    loading,
+await getAppointments()
 
-    refresh: load
+const today=
 
-  }
+appointments.filter(
+
+(a:any)=>
+
+new Date(
+
+a.start_at
+
+)
+
+.toDateString()
+
+===
+
+new Date()
+
+.toDateString()
+
+)
+
+setData({
+
+todayAppointments:
+
+today.length,
+
+queueCount:
+
+appointments.filter(
+
+(a:any)=>
+
+a.status===
+
+"checked_in"
+
+).length,
+
+upcomingCount:
+
+appointments.filter(
+
+(a:any)=>
+
+a.status===
+
+"scheduled"
+
+).length,
+
+doctorLoad:
+
+Math.min(
+
+100,
+
+appointments.length*5
+
+)
+
+})
+
+}
+
+catch(
+
+err
+
+){
+
+console.error(
+
+err
+
+)
+
+}
+
+finally{
+
+setLoading(
+
+false
+
+)
+
+}
+
+}
+
+useEffect(
+
+()=>{
+
+load()
+
+},
+
+[]
+
+)
+
+return{
+
+data,
+
+loading,
+
+refresh:load
+
+}
 
 }

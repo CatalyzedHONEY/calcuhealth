@@ -60,7 +60,7 @@ export function AppointmentForm() {
 
 
   async function handleSubmit() {
-
+  
   try {
 
 
@@ -69,6 +69,9 @@ export function AppointmentForm() {
     } = await supabase.auth.getUser()
   
 
+    
+
+    
 
     await create({
 
@@ -90,6 +93,21 @@ export function AppointmentForm() {
         form.reason
 
     })
+    
+    setForm({
+    
+    patientId:"",
+    
+    doctorId:"",
+    
+    startAt:"",
+    
+    endAt:"",
+    
+    reason:""
+    
+    })    
+
 
 
   } catch (err) {

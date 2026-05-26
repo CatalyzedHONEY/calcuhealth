@@ -10,6 +10,10 @@ export async function createAppointment(payload: {
   reason: string
 }) {
 
+
+ 
+ 
+
   const { data, error } =
     await supabase
       .from("appointments")
@@ -24,9 +28,12 @@ export async function createAppointment(payload: {
       })
       .select()
       .single()
+      
 
   if (error) {
-    throw error
+  
+  throw error
+  
   }
 
   return data

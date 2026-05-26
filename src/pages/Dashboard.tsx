@@ -641,19 +641,13 @@ export default function Dashboard() {
   } = useUpdateAppointment();
 
   const {
-    data,
+    data: dashboardStats,
     loading: dashboardLoading,
     refresh
   } = useDashboard();
 
   // ← INSERT HERE
-  const dashboardStats = [
-    `${data?.doctorLoad ?? 0}%`,
-    String(data?.upcomingCount ?? 0),
-    String(data?.todayAppointments ?? 0),
-    String(data?.queueCount ?? 0),
-  ];
-
+  
   const [activeNav, setActiveNav] = useState("dashboard");
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
