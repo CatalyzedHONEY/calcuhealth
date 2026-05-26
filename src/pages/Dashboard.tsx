@@ -1,6 +1,6 @@
 "use client";
 
-import { StatusActions } from "../features/appointments/components/StatusActions"
+import StatusActions from "../features/appointments/components/StatusActions"
 
 import {
   AppointmentForm
@@ -714,36 +714,9 @@ export default function Dashboard() {
           <div className="mx-auto max-w-7xl space-y-6">
             <AppointmentForm />
             <StatusActions
-              status="scheduled"
-              onMove={async (next) => {
-
-                try {
-              
-                  alert(
-              
-                    `Move to ${next} clicked`
-              
-                  )
-              
-                }
-              
-                catch (
-              
-                  err
-              
-                ) {
-              
-                  console.error(
-              
-                    err
-              
-                  )
-              
-                }
-              
-              }}
+              appointmentId="d7242886-a66d-45c9-bf1d-2b25f3477066"
+              current="scheduled"
             />
-
             {/* Page header */}
             <div>
               <h1 className="text-xl font-semibold tracking-tight text-foreground">

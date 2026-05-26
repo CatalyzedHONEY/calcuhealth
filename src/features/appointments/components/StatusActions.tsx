@@ -1,79 +1,97 @@
+import { useUpdateAppointment } from "../../../hooks/useUpdateAppointment"
+
 type Props = {
-  status: string
-  onMove: (next: string) => void
-}
 
-const FLOW = {
+appointmentId: string
 
-scheduled:
-["checked_in"],
-
-checked_in:
-["in_consultation"],
-
-in_consultation:
-["completed"],
-
-completed:
-[],
-
-cancelled:
-[],
-
-no_show:
-[]
+current: string
 
 }
 
-export function StatusActions({
+export default function StatusActions({
 
-status,
+appointmentId,
 
-onMove
+current
 
 }: Props) {
 
-const options =
+const {
 
-FLOW[
-status as keyof typeof FLOW
-]
+update,
 
-return (
-
-<div className="flex gap-2">
-
-{options.map(
-
-(next) => (
-
-<button
-
-key={next}
-
-onClick={()=>
-
-onMove(
-next
-)
+loading
 
 }
 
-className="rounded bg-emerald-600 px-3 py-1 text-white"
+=
 
->
+useUpdateAppointment()
 
-Move →
+function getNext() {
 
-{next}
+if (
 
-</button>
+current === "scheduled"
 
 )
 
-)}
+return "checked_in"
 
-</div>
+if (
+
+current === "checked_in"
+
+)
+
+return "in_consultation"
+
+if (
+
+current === "in_consultation"
+
+)
+
+return "completed"
+
+return null
+
+}
+
+const next = getNext()
+
+if (!next)
+
+return null
+
+return (
+
+<button
+  type="button"
+  disabled={loading}
+  onClick={() => {
+
+    console.log("UPDATING", {
+      appointmentId,
+      current,
+      next
+    })
+
+    update(
+      appointmentId,
+      current,
+      next
+    )
+
+  }}
+  className="rounded-md bg-emerald-600 px-4 py-2 text-white"
+>
+
+  Move →
+
+  {next}
+
+</button>
 
 )
 

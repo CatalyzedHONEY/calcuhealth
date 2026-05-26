@@ -209,7 +209,9 @@ export function AppointmentForm() {
 
     <div className="mt-4">
       <button
+        type="button"        
         onClick={handleSubmit}
+        
         disabled={
          !tenantId ||
          !form.doctorId ||
