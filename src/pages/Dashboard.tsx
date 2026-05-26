@@ -1,5 +1,7 @@
 "use client";
 
+import { StatusActions } from "../features/appointments/components/StatusActions"
+
 import {
   AppointmentForm
 }
@@ -717,6 +719,36 @@ export default function Dashboard() {
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           <div className="mx-auto max-w-7xl space-y-6">
             <AppointmentForm />
+            <StatusActions
+              status="scheduled"
+              onMove={async (next) => {
+
+                try {
+              
+                  alert(
+              
+                    `Move to ${next} clicked`
+              
+                  )
+              
+                }
+              
+                catch (
+              
+                  err
+              
+                ) {
+              
+                  console.error(
+              
+                    err
+              
+                  )
+              
+                }
+              
+              }}
+            />
 
             {/* Page header */}
             <div>

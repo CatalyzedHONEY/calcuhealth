@@ -1,129 +1,29 @@
-import { supabase }
-from "@/lib/supabase"
+import { supabase } from "../../lib/supabase/client"
+import { TRANSITIONS } from "../../features/appointments/constants/status"
 
-import {
-  validateCreateAppointment
-} from "./appointments.validation"
-
-import type {
-  CreateAppointmentInput
-} from "./appointments.validation"
-
-import {
-  validateStatusTransition
-}
-from "./appointments.validation"
-
-
-async function validateDoctorAvailability(
-  doctorId: string,
-  startAt: string,
+export async function createAppointment(payload: {
+  tenantId: string
+  patientId: string
+  doctorId: string
+  startAt: string
   endAt: string
-) {
-  const { data, error } =
-    await supabase
-      .from("appointments")
-      .select("id")
-
-      .eq(
-        "doctor_id",
-        doctorId
-      )
-
-      .lt(
-        "start_at",
-        endAt
-      )
-
-      .gt(
-        "end_at",
-        startAt
-      )
-
-  if (error) {
-    throw error
-  }
-
-  if (
-    data &&
-    data.length > 0
-  ) {
-    throw new Error(
-      "Doctor already has an appointment during this time"
-    )
-  }
-}
-
-
-
-export async function createAppointment(
-  input: CreateAppointmentInput
-) {
-  const validated =
-    validateCreateAppointment(input)
-
-  await validateDoctorAvailability(
-  validated.doctorId,
-  validated.startAt,
-  validated.endAt
-  )
+  reason: string
+}) {
 
   const { data, error } =
     await supabase
       .from("appointments")
       .insert({
-        tenant_id:
-          validated.tenantId,
-
-        patient_id:
-          validated.patientId,
-
-        doctor_id:
-          validated.doctorId,
-
-        start_at:
-          validated.startAt,
-
-        end_at:
-          validated.endAt,
-
-        reason:
-          validated.reason,
-
-
-        status: "scheduled",
+        tenant_id: payload.tenantId,
+        patient_id: payload.patientId,
+        doctor_id: payload.doctorId,
+        start_at: payload.startAt,
+        end_at: payload.endAt,
+        reason: payload.reason,
+        status: "scheduled"
       })
       .select()
       .single()
-
-  if (error)
-    throw error
-
-  return data
-}
-
-export async function getAppointments() {
-
-  const { data, error } =
-    await supabase
-      .from("appointments")
-      .select(`
-        *,
-        patient:patients(
-          id,
-          full_name
-        ),
-        doctor:profiles!appointments_doctor_id_fkey(
-          id,
-          full_name
-        )
-      `)
-      .order(
-        "start_at",
-        {
-          ascending: false
-        }
-      )
 
   if (error) {
     throw error
@@ -132,20 +32,7 @@ export async function getAppointments() {
   return data
 }
 
-export async function getTodayAppointments() {
-
-  const start = new Date()
-
-  start.setHours(0, 0, 0, 0)
-
-  const end = new Date()
-
-  end.setHours(
-    23,
-    59,
-    59,
-    999
-  )
+export async function getAppointments() {
 
   const {
     data,
@@ -153,13 +40,11 @@ export async function getTodayAppointments() {
   } = await supabase
     .from("appointments")
     .select("*")
-    .gte(
+    .order(
       "start_at",
-      start.toISOString()
-    )
-    .lte(
-      "start_at",
-      end.toISOString()
+      {
+        ascending: true
+      }
     )
 
   if (error) {
@@ -170,33 +55,6 @@ export async function getTodayAppointments() {
 }
 
 export async function transitionAppointmentStatus(
-  id: string,
-  status: string
-) {
-
-  const {
-    data,
-    error
-  } = await supabase
-    .from("appointments")
-    .update({
-      status
-    })
-    .eq(
-      "id",
-      id
-    )
-    .select()
-    .single()
-
-  if (error) {
-    throw error
-  }
-
-  return data
-}
-
-export async function transistionAppointmentStatus(
 
   appointmentId: string,
 
@@ -206,56 +64,65 @@ export async function transistionAppointmentStatus(
 
 ) {
 
-  validateStatusTransition(
-    currentStatus,
-    nextStatus
-  )
+  const allowed =
+
+    TRANSITIONS[
+      currentStatus as keyof typeof TRANSITIONS
+    ]
+
+  if (
+
+    !allowed?.includes(
+      nextStatus
+    )
+
+  ) {
+
+    throw new Error(
+
+      `Cannot move appointment from ${currentStatus} → ${nextStatus}`
+
+    )
+
+  }
 
   const {
     data,
     error
-  } = await supabase
+  } =
+    await supabase
+      .from("appointments")
+      .update({
+        status: nextStatus
+      })
+      .eq(
+        "id",
+        appointmentId
+      )
+      .select()
+      .single()
 
-    .from(
-      "appointments"
-    )
-
-    .update({
-
-      status:
-        nextStatus
-
-    })
-
-    .eq(
-      "id",
-      appointmentId
-    )
-
-    .select()
-
-    .single()
-
-  if (
-    error
-  ) {
-
+  if (error) {
     throw error
-
   }
 
   return data
-
 }
 
 export async function cancelAppointment(
-  id: string
+
+  appointmentId: string
+
 ) {
 
-  return updateAppointmentStatus(
-    id,
+  return transitionAppointmentStatus(
+
+    appointmentId,
+
+    "scheduled",
+
     "cancelled"
+
   )
 
 }
-
