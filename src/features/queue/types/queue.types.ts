@@ -19,6 +19,16 @@ export interface QueueItem {
 
     patientId: string
 
+    calledAt?: string
+
+    checkedInAt?: string
+
+    consultationStartedAt?: string
+
+    completedAt?: string
+
+    cancelledAt?: string
+
     patients?: QueuePatient
 
     appointmentId: string
@@ -33,7 +43,6 @@ export interface QueueItem {
 
     startedAt?: string
 
-    completedAt?: string
+    noShowAt?: string
 
-    cancelledAt?: string
 }

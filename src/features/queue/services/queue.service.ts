@@ -1,11 +1,23 @@
 import { supabase } from "@/lib/supabase"
+
+import type { QueueStatus }
+from "../types/queue.types"
+
 import { canTransition } from "../utils/queue-machine"
 export const queueService = {
   enqueue,
   getQueue,
+
+  updateStatus,
+
   advanceQueue,
+  checkInPatient,
+  startConsultation,
+
   completeConsultation,
+
   cancelQueue,
+  markNoShow,
 }
 
 async function enqueue(
@@ -93,185 +105,134 @@ async function getQueue(
 
 }
 
-async function advanceQueue(
-  queueId: string
+async function updateStatus(
+  queueId: string,
+  nextStatus: QueueStatus
 ) {
 
-  const { data: current } =
+  const { data: current, error: currentError } =
     await supabase
-
       .from("queue_items")
-
       .select("status")
-
-      .eq(
-        "id",
-        queueId
-      )
-
+      .eq("id", queueId)
       .single()
+
+  if (currentError)
+    throw currentError
 
   if (
     !current ||
     !canTransition(
       current.status,
-      "called"
+      nextStatus
     )
   ) {
     throw new Error(
-      "Invalid transition"
+      "Invalid queue transition"
     )
+  }
+
+  const now =
+    new Date().toISOString()
+
+  const updates: any = {
+    status: nextStatus,
+  }
+
+  switch (nextStatus) {
+
+    case "called":
+      updates.called_at = now
+      break
+
+    case "checked_in":
+      updates.checked_in_at = now
+      break
+
+    case "consulting":
+      updates.consultation_started_at = now
+      break
+
+    case "completed":
+      updates.completed_at = now
+      break
+
+    case "cancelled":
+      updates.cancelled_at = now
+      break
+
+    case "no_show":
+      updates.no_show_at = now
+      break
   }
 
   const { data, error } =
     await supabase
-
       .from("queue_items")
-
-      .update({
-
-        status:
-          "called",
-
-        called_at:
-          new Date()
-
-      })
-
-      .eq(
-        "id",
-        queueId
-      )
-
+      .update(updates)
+      .eq("id", queueId)
       .select()
-
       .single()
 
   if (error)
     throw error
 
   return data
+}
+
+async function advanceQueue(
+  queueId: string
+) {
+  return updateStatus(
+    queueId,
+    "called"
+  )
+}
+
+async function checkInPatient(
+  queueId: string
+) {
+  return updateStatus(
+    queueId,
+    "checked_in"
+  )
+}
+
+async function startConsultation(
+  queueId: string
+) {
+  return updateStatus(
+    queueId,
+    "consulting"
+  )
 }
 
 async function completeConsultation(
   queueId: string
 ) {
-
-  const { data: current } =
-    await supabase
-
-      .from("queue_items")
-
-      .select("status")
-
-      .eq(
-        "id",
-        queueId
-      )
-
-      .single()
-
-  if (
-    !current ||
-    !canTransition(
-      current.status,
-      "completed"
-    )
-  ) {
-    throw new Error(
-      "Invalid transition"
-    )
-  }
-
-  const { data, error } =
-    await supabase
-
-      .from("queue_items")
-
-      .update({
-
-        status:
-          "completed",
-
-        completed_at:
-          new Date()
-
-      })
-
-      .eq(
-        "id",
-        queueId
-      )
-
-      .select()
-
-      .single()
-
-  if (error)
-    throw error
-
-  return data
-
+  return updateStatus(
+    queueId,
+    "completed"
+  )
 }
+
 
 async function cancelQueue(
   queueId: string
 ) {
+  return updateStatus(
+    queueId,
+    "cancelled"
+  )
+}
 
-  const { data: current } =
-    await supabase
 
-      .from("queue_items")
-
-      .select("status")
-
-      .eq(
-        "id",
-        queueId
-      )
-
-      .single()
-
-  if (
-    !current ||
-    !canTransition(
-      current.status,
-      "cancelled"
-    )
-  ) {
-    throw new Error(
-      "Invalid transition"
-    )
-  }
-
-  const { data, error } =
-    await supabase
-
-      .from("queue_items")
-
-      .update({
-
-        status:
-          "cancelled",
-
-        cancelled_at:
-          new Date()
-
-      })
-
-      .eq(
-        "id",
-        queueId
-      )
-
-      .select()
-
-      .single()
-
-  if (error)
-    throw error
-
-  return data
-
+async function markNoShow(
+  queueId: string
+) {
+  return updateStatus(
+    queueId,
+    "no_show"
+  )
 }
 
