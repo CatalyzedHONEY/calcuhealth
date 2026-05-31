@@ -1,6 +1,6 @@
 import { supabase } from "../../lib/supabase"
 import { TRANSITIONS } from "../../features/appointments/constants/status"
-
+import { queueService } from "../../features/queue/services/queue.service"
 export async function createAppointment(payload: {
   tenantId: string
   patientId: string
@@ -35,6 +35,11 @@ export async function createAppointment(payload: {
   throw error
   
   }
+  await queueService.enqueue({
+    clinicId: payload.tenantId,
+    patientId: payload.patientId,
+    appointmentId: data.id,
+  })
 
   return data
 }

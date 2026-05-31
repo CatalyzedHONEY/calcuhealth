@@ -647,8 +647,33 @@ export default function Dashboard() {
     loading: dashboardLoading,
     refresh
   } = useDashboard();
-  const clinicId =
-    "1727550c-191b-463a-b34a-9b69614d2585";
+
+
+  const [clinicId, setClinicId] =
+    useState<string | null>(null)
+  
+  useEffect(() => {
+    async function loadTenant() {
+  
+      const {
+        data: { user }
+      } = await supabase.auth.getUser()
+  
+      if (!user) return
+  
+      const { data } =
+        await supabase
+          .from("profiles")
+          .select("clinic_id")
+          .eq("id", user.id)
+          .single()
+  
+      setClinicId(data?.clinic_id ?? null)
+    }
+  
+    loadTenant()
+  }, [])
+
 
   // ← INSERT HERE
   
@@ -717,9 +742,9 @@ export default function Dashboard() {
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           <div className="mx-auto max-w-7xl space-y-6">
             <AppointmentForm />
-            <QueueBoard
-              clinicId={clinicId}
-            />
+            {clinicId && (
+              <QueueBoard clinicId={clinicId} />             
+            )}
   
             {/* Page header */}
             <div>
