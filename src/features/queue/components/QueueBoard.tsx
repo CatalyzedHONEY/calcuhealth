@@ -30,6 +30,12 @@ export function QueueBoard({
         q.status === "waiting"
     )
 
+  const called =
+    queue.filter(
+      (q: any) =>
+        q.status === "called"
+    )
+
   const consulting =
     queue.filter(
       (q: any) =>
@@ -48,16 +54,14 @@ export function QueueBoard({
         q.status === "consulting"
     )
 
-  const avgWait = 0
-
   return (
     <div className="space-y-6">
 
       <QueueMetrics
         waiting={waiting.length}
+        called={called.length}
         consulting={consulting.length}
         completed={completed.length}
-        avgWait={avgWait}
       />
 
       <CurrentPatient
@@ -65,7 +69,16 @@ export function QueueBoard({
       />
 
       <WaitingList
-        items={waiting}
+        items={
+          queue.filter(
+            (q: any) =>
+              ![
+                "completed",
+                "cancelled",
+                "no_show",
+              ].includes(q.status)
+          )
+        }
       />
 
     </div>

@@ -120,6 +120,14 @@ async function updateStatus(
   if (currentError)
     throw currentError
 
+  console.log(
+    "[TRANSITION CHECK]",
+    {
+      currentStatus: current?.status,
+      nextStatus,
+    }
+  )
+  
   if (
     !current ||
     !canTransition(
@@ -131,7 +139,6 @@ async function updateStatus(
       "Invalid queue transition"
     )
   }
-
   const now =
     new Date().toISOString()
 

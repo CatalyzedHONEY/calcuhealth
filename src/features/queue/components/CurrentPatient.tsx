@@ -24,6 +24,7 @@ export function CurrentPatient({
 
   return (
     <div className="rounded-lg border p-4">
+
       <h3 className="font-semibold">
         Current Patient
       </h3>
@@ -39,16 +40,6 @@ export function CurrentPatient({
         </p>
 
         <p>
-          <strong>Position:</strong>{" "}
-          {patient.position}
-        </p>
-
-        <p>
-          <strong>Status:</strong>{" "}
-          {patient.status}
-        </p>
-
-        <p>
           <strong>Doctor:</strong>{" "}
           {
             patient.doctorId ??
@@ -56,7 +47,24 @@ export function CurrentPatient({
           }
         </p>
 
+        <p>
+          <strong>Queue Position:</strong>{" "}
+          {patient.position}
+        </p>
+
+        <p>
+          <strong>Started:</strong>{" "}
+          {
+            patient.consultationStartedAt
+              ? new Date(
+                  patient.consultationStartedAt
+                ).toLocaleTimeString()
+              : "Not started"
+          }
+        </p>
+
       </div>
+
     </div>
   )
 }

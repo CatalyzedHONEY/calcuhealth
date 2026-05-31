@@ -1,21 +1,27 @@
 interface QueueMetricsProps {
   waiting: number
+  called: number
   consulting: number
   completed: number
-  avgWait: number
 }
 
 export function QueueMetrics({
   waiting,
+  called,
   consulting,
   completed,
-  avgWait,
 }: QueueMetricsProps) {
   return (
     <div className="grid gap-4 md:grid-cols-4">
+
       <MetricCard
         title="Waiting"
         value={waiting}
+      />
+
+      <MetricCard
+        title="Called"
+        value={called}
       />
 
       <MetricCard
@@ -28,10 +34,6 @@ export function QueueMetrics({
         value={completed}
       />
 
-      <MetricCard
-        title="Avg Wait"
-        value={`${avgWait} min`}
-      />
     </div>
   )
 }
@@ -47,6 +49,7 @@ function MetricCard({
 }: MetricCardProps) {
   return (
     <div className="rounded-lg border p-4">
+
       <p className="text-sm text-muted-foreground">
         {title}
       </p>
@@ -54,6 +57,7 @@ function MetricCard({
       <p className="mt-2 text-2xl font-bold">
         {value}
       </p>
+
     </div>
   )
 }
