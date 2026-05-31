@@ -1,4 +1,9 @@
-import { useEffect, useState } from "react"
+import {
+  useCallback,
+  useEffect,
+  useState,
+} from "react"
+import { useRealtimeQueue } from "./useRealtimeQueue"
 import { queueService } from "../services/queue.service.ts"
 
 export function useQueue(
@@ -8,7 +13,7 @@ export function useQueue(
   const [queue, setQueue] = useState([])
   const [loading, setLoading] = useState(true)
 
-  async function loadQueue() {
+  const loadQueue = useCallback(async () => {
 
     try {
 
@@ -24,7 +29,12 @@ export function useQueue(
       setLoading(false)
 
     }
-  }
+  }, [clinicId])
+
+  useRealtimeQueue({
+    clinicId,
+    onChange: loadQueue,
+  })
 
   useEffect(() => {
 

@@ -1,5 +1,7 @@
 "use client";
 
+import { QueueRealtimeTest } from "@/features/queue/components/QueueRealtimeTest"
+
 import StatusActions from "../features/appointments/components/StatusActions"
 
 import {
@@ -645,6 +647,8 @@ export default function Dashboard() {
     loading: dashboardLoading,
     refresh
   } = useDashboard();
+  const clinicId =
+    "1727550c-191b-463a-b34a-9b69614d2585";
 
   // ← INSERT HERE
   
@@ -713,6 +717,9 @@ export default function Dashboard() {
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           <div className="mx-auto max-w-7xl space-y-6">
             <AppointmentForm />
+            <QueueRealtimeTest
+              clinicId={clinicId}
+            />
             <StatusActions
               appointmentId="d7242886-a66d-45c9-bf1d-2b25f3477066"
               current="scheduled"

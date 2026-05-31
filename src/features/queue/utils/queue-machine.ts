@@ -1,4 +1,4 @@
-import { QueueStatus } from "../types/queue.types"
+import type { QueueStatus } from "../types/queue.types"
 
 export const VALID_TRANSITIONS: Record<
     QueueStatus,
