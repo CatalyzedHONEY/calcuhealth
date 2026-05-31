@@ -1,4 +1,4 @@
-import { supabase } from "../../lib/supabase/client"
+import { supabase } from "../../lib/supabase"
 import { TRANSITIONS } from "../../features/appointments/constants/status"
 
 export async function createAppointment(payload: {

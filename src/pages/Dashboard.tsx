@@ -1,5 +1,5 @@
 "use client";
-
+import { QueueBoard } from "@/features/queue/components/QueueBoard"
 import { QueueRealtimeTest } from "@/features/queue/components/QueueRealtimeTest"
 
 import StatusActions from "../features/appointments/components/StatusActions"
@@ -717,7 +717,7 @@ export default function Dashboard() {
         <main className="flex-1 overflow-y-auto px-4 py-6 sm:px-6">
           <div className="mx-auto max-w-7xl space-y-6">
             <AppointmentForm />
-            <QueueRealtimeTest
+            <QueueBoard
               clinicId={clinicId}
             />
             <StatusActions

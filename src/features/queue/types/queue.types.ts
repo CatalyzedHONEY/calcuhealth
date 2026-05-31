@@ -7,12 +7,19 @@ export type QueueStatus =
     | "cancelled"
     | "no_show"
 
+export interface QueuePatient {
+  id: string
+  name?: string
+
+}
 export interface QueueItem {
     id: string
 
     clinicId: string
 
     patientId: string
+
+    patients?: QueuePatient
 
     appointmentId: string
 
