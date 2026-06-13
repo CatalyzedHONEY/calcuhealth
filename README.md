@@ -1,10 +1,10 @@
-# 🏥 Clinic OS
+#  Clinic OS
 
 AI-Native Multi-Tenant Clinic Management Platform built with React, TypeScript, Supabase, and PostgreSQL.
 
 ---
 
-## 🚀 Overview
+##  Overview
 
 Clinic OS is a SaaS platform designed for clinics to manage:
 
@@ -19,7 +19,7 @@ Built with production-grade SaaS architecture principles including tenant isolat
 
 ---
 
-## 🏗️ Tech Stack
+##  Tech Stack
 
 ### Frontend
 
@@ -79,7 +79,7 @@ Built with production-grade SaaS architecture principles including tenant isolat
 
 ---
 
-## 📂 Project Structure
+##  Project Structure
 
 ```plaintext
 src/
@@ -98,7 +98,7 @@ src/
 └── lib/
 ```
 
-## 🔐 Security
+##  Security
 
 Clinic OS uses PostgreSQL Row-Level Security (RLS) to enforce:
 
@@ -109,7 +109,7 @@ Clinic OS uses PostgreSQL Row-Level Security (RLS) to enforce:
 
 ---
 
-## 🎯 Current Status
+##  Current Status
 
 ### Completed
 
@@ -129,6 +129,6 @@ Clinic OS uses PostgreSQL Row-Level Security (RLS) to enforce:
 
 ---
 
-## 📌 Vision
+##  Vision
 
 Build the operating system for modern clinics.
