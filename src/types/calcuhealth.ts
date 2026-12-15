@@ -50,6 +50,41 @@ export interface WorkingHours {
   blockedDates?: string[]; // YYYY-MM-DD holidays/leave dates
 }
 
+export type PortfolioAccentPreset = "emerald" | "cyan" | "indigo" | "rose" | "amber";
+
+export interface PortfolioServiceItem {
+  id: string;
+  title: string;
+  description: string;
+}
+
+export interface ClinicPortfolio {
+  avatarUrl: string;
+  coverUrl: string;
+  galleryUrls: string[];
+  experienceYears: string;
+  languages: string;
+  highlights: string[];
+  services: PortfolioServiceItem[];
+  accentPreset: PortfolioAccentPreset;
+  mapsUrl: string;
+  websiteUrl: string;
+  instagramUrl: string;
+  customPortfolioStatus: "none" | "requested" | "custom_active";
+}
+
+export interface CustomPortfolioRequest {
+  id: string;
+  clinicId: string;
+  contactName: string;
+  contactPhone: string;
+  preferredStyle: string;
+  customDomainWanted: string;
+  requirements: string;
+  status: "pending" | "in_progress" | "completed";
+  createdAt: string;
+}
+
 export interface Clinic {
   id: string;
   slug: string;
@@ -72,6 +107,7 @@ export interface Clinic {
   acceptingOnlineBookings: boolean;
   requiredFields: CustomClinicalField[];
   rxTemplates: RxTemplateItem[];
+  portfolio?: ClinicPortfolio;
   createdAt: string;
 }
 

@@ -5,6 +5,7 @@ import {
   ChevronRight,
   Copy,
   ExternalLink,
+  Globe,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -26,6 +27,7 @@ import { ClinicSetupTab } from "@/features/dashboard/components/ClinicSetupTab";
 import { ConsultationTab } from "@/features/dashboard/components/ConsultationTab";
 import { OverviewTab } from "@/features/dashboard/components/OverviewTab";
 import { PatientsTab } from "@/features/dashboard/components/PatientsTab";
+import { PortfolioTab } from "@/features/dashboard/components/PortfolioTab";
 import { useClinicWorkspace } from "@/hooks/useClinicWorkspace";
 import { signOut } from "@/lib/calcuhealth-store";
 import type { PrescriptionItem } from "@/types/calcuhealth";
@@ -36,6 +38,7 @@ type DashboardTab =
   | "consult"
   | "patients"
   | "appointments"
+  | "portfolio"
   | "settings";
 
 export default function Dashboard() {
@@ -145,6 +148,11 @@ export default function Dashboard() {
       id: "appointments",
       label: "Appointments",
       icon: <CalendarDays className="h-4 w-4" />,
+    },
+    {
+      id: "portfolio",
+      label: "Clinic Portfolio",
+      icon: <Globe className="h-4 w-4" />,
     },
     {
       id: "settings",
@@ -311,7 +319,7 @@ export default function Dashboard() {
               asChild
             >
               <Link to={`/c/${clinic.slug}`} target="_blank">
-                <span className="hidden sm:inline">Public Page</span>
+                <span className="hidden sm:inline">My Portfolio</span>
                 <ExternalLink className="h-3.5 w-3.5 sm:ml-1.5" />
               </Link>
             </Button>
@@ -358,6 +366,7 @@ export default function Dashboard() {
                 appointments={appointments}
               />
             )}
+            {activeTab === "portfolio" && <PortfolioTab key={clinic.id} clinic={clinic} />}
             {activeTab === "settings" && <ClinicSetupTab clinic={clinic} />}
           </div>
         </main>

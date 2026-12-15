@@ -37,6 +37,7 @@ import {
   signInDemoClinic,
   subscribeStore,
 } from "@/lib/calcuhealth-store";
+import { isSupabaseConfigured } from "@/lib/supabase";
 import { formatFee, generateDaySlots } from "@/lib/slots";
 import type { Appointment, Clinic } from "@/types/calcuhealth";
 import { toast } from "sonner";
@@ -98,8 +99,8 @@ const SUITE_FEATURES: {
       "Eliminate crowded waiting rooms. Online slots and walk-in tokens merge into one live queue with elapsed wait timers, 1-click Call Next, and a dedicated Lobby TV screen.",
     bullets: [
       "Live `/queue/your-clinic` waiting-room display link",
-      "1-click ₹0 WhatsApp 'Your turn is next' alert",
-      "Atomic queue transitions prevent double-calling",
+      "1-click WhatsApp 'Your turn is next' turn alert",
+      "Consistent token status transitions for reception & doctor",
     ],
     mockHeader: "QUEUE ENGINE // LIVE OPD FLOW",
     mockRows: [
@@ -120,11 +121,11 @@ const SUITE_FEATURES: {
       "Full chronological patient timeline with vitals history",
       "1-click Repeat Last Rx for chronic follow-ups",
     ],
-    mockHeader: "BILLING & TIMELINE // TODAY",
+    mockHeader: "BILLING & TIMELINE // EXAMPLE",
     mockRows: [
-      { label: "Consultation + ECG", value: "₹500 + ₹300 = ₹800", accent: "text-emerald-300" },
-      { label: "Payment Mode", value: "UPI · Settled" },
-      { label: "Repeat Rx Action", value: "2 chronic meds cloned in 1 click" },
+      { label: "Consultation + ECG", value: "Itemized Line Items Ready", accent: "text-emerald-300" },
+      { label: "Payment Mode", value: "UPI · Cash · Card Tracking" },
+      { label: "Repeat Rx Action", value: "Clone previous medicines in 1 click" },
       { label: "WhatsApp Receipt", value: "Formatted summary ready to send", accent: "text-cyan-300" },
     ],
   },
@@ -183,78 +184,94 @@ const SPECIALTY_SUITES = [
 
 const COMPARISON_ROWS = [
   {
-    feature: "Annual Cost for Independent Clinics",
-    legacy: "₹18,000 – ₹23,000 / year",
-    calcuhealth: "₹0 Pilot · Open Free-Tier Stack",
+    feature: "Clinic Web Portfolio & Brand Presence",
+    legacy: "Basic directory listing with generic layout",
+    calcuhealth: "Dedicated personal clinic portfolio + custom option",
   },
   {
-    feature: "Public Clinic Page & Online Booking",
-    legacy: "Locked behind paid plans",
-    calcuhealth: "Included (`/c/your-clinic`) in 2 mins",
+    feature: "Online Appointment Booking",
+    legacy: "Locked behind higher tiers or forced marketplace",
+    calcuhealth: "Included direct booking link (/c/your-clinic)",
   },
   {
     feature: "Custom Required Clinical Fields",
-    legacy: "Rigid fixed templates",
-    calcuhealth: "Fully configurable per doctor",
+    legacy: "Fixed forms across all specialties",
+    calcuhealth: "Configurable vitals, notes & custom fields per doctor",
   },
   {
-    feature: "AI Voice / Shorthand Scribe",
-    legacy: "Expensive add-on tier",
-    calcuhealth: "Built-in Mic + Shorthand Parser (₹0)",
+    feature: "Voice & Shorthand Clinical Note Helper",
+    legacy: "Often missing or extra add-on",
+    calcuhealth: "Built-in browser mic dictation + shorthand parser",
   },
   {
     feature: "Patient App Download Required",
-    legacy: "Often forces app install",
-    calcuhealth: "Zero app install · Mobile web + WhatsApp",
+    legacy: "Often pushes patients to install an app",
+    calcuhealth: "Works in mobile browser + WhatsApp link sharing",
   },
   {
     feature: "Data Ownership & Tenant Isolation",
     legacy: "Closed vendor lock-in",
-    calcuhealth: "PostgreSQL RLS + Full Export Control",
+    calcuhealth: "PostgreSQL Row-Level Security per clinic",
   },
 ];
 
-const TESTIMONIALS = [
+const PORTFOLIO_OFFERINGS = [
   {
-    quote:
-      "I used to pay ₹23,000 a year just to show my clinic timings and take online bookings. CalcuHEALTH gave me a cleaner clinic link, live token TV, and custom Rx fields in one afternoon.",
-    name: "Dr. Arjun Mehta",
-    role: "MBBS, MD · Mehta Family Care, Bengaluru",
+    badge: "DEFAULT EXPERIENCE",
+    title: "Self-Serve Clinic Portfolio",
+    subtitle:
+      "Included for every practice that creates a workspace on CalcuHEALTH.",
+    points: [
+      "Upload doctor portrait, clinic cover photo & clinic gallery",
+      "Showcase qualifications, years of experience, languages & treatments",
+      "Select a clean theme palette & share your /c/your-clinic link",
+      "Integrated slot booking, waiting-room TV (/queue/your-clinic) & dashboard",
+    ],
+    ctaLabel: "Create Your Clinic Portfolio",
+    ctaTo: "/signup",
+    accent: "border-cyan-400/35 bg-[#070b14]",
   },
   {
-    quote:
-      "Adding 'Tooth Number / Quadrant' as a mandatory field took 10 seconds in settings. My dental notes and post-extraction prescriptions are now consistent for every patient.",
-    name: "Dr. Kavya Nair",
-    role: "BDS, MDS · SmileCraft Studio, Mumbai",
-  },
-  {
-    quote:
-      "Patients love checking their live token number on their phone instead of crowding my small reception area. Repeat Rx cuts my chronic follow-up typing by 70%.",
-    name: "Dr. Rohan Kulkarni",
-    role: "MBBS, MD · Little Steps Clinic, Pune",
+    badge: "PREMIUM SERVICE",
+    title: "Personalized Clinic Dashboard & Portfolio",
+    subtitle:
+      "Need a custom-tailored design, custom domain setup, or workflow built specifically for your clinic?",
+    points: [
+      "Bespoke portfolio layout crafted around your specialty & brand",
+      "Personalized dashboard modules & specialty prescription templates",
+      "Custom domain onboarding & hands-on setup assistance",
+      "Request directly from your Clinic Portfolio settings anytime",
+    ],
+    ctaLabel: "Sign In to Request Custom Build",
+    ctaTo: "/login",
+    accent: "border-fuchsia-400/40 bg-gradient-to-b from-[#110a1f] to-[#070a12]",
   },
 ];
 
 const FAQS = [
   {
-    q: "How does CalcuHEALTH cost ₹0 to start?",
-    a: "CalcuHEALTH runs on modern serverless free tiers—Vercel/Cloudflare Pages for frontend hosting, Supabase Free Tier for PostgreSQL, Auth, Realtime & RLS, and zero-cost WhatsApp deep links for patient notifications.",
+    q: "What does every clinic get with CalcuHEALTH?",
+    a: "Every practice gets a personal clinic portfolio page (/c/your-clinic) with photos, services, credentials, online slot booking, a live waiting-room display (/queue/your-clinic), and a doctor cockpit for appointments, queue tokens, prescriptions, and receipts.",
   },
   {
-    q: "Can any doctor register and get their own clinic page?",
-    a: "Yes. Any doctor or clinic can sign up via /signup, enter their credentials, fee, working hours, and custom fields, and immediately receive a shareable /c/your-clinic booking URL and /queue/your-clinic display.",
+    q: "Can doctors upload their own photos, bio, and treatments?",
+    a: "Yes. Inside the Clinic Portfolio tab of the dashboard, you can upload your doctor portrait, cover banner, and clinic interior photos, add services/treatments, set your accent theme, and update everything live.",
+  },
+  {
+    q: "What is the Personalized Clinic Portfolio premium option?",
+    a: "While every doctor gets our standard portfolio and dashboard automatically, clinics that want a custom-designed portfolio layout, custom domain, or tailored practice dashboard can submit a personalized build request inside their dashboard.",
   },
   {
     q: "Can doctors choose which fields are required during consultations?",
-    a: "Yes. Inside Clinic & Fields Settings, doctors can toggle any vital or clinical field on/off, mark fields mandatory, and create custom specialty fields (like Tooth #, LMP, or Blood Sugar).",
+    a: "Yes. Inside Clinic & Fields Settings, doctors can toggle any vital or clinical field on or off, mark fields mandatory, and create custom specialty fields.",
   },
   {
-    q: "Do patients need to install an app to book or track their queue?",
-    a: "No. Everything works directly in any mobile browser in under 30 seconds, with 1-click WhatsApp confirmation and prescription sharing.",
+    q: "Do patients need to install an app to book or check the queue?",
+    a: "No. Patients book directly from your clinic portfolio link in any mobile browser and can view live waiting-room tokens from their phone.",
   },
   {
-    q: "How is patient data isolated across clinics?",
-    a: "Every table in Supabase (clinics, profiles, patients, appointments, queue_items, consultations, audit_logs) is scoped by clinic_id and protected with PostgreSQL Row-Level Security (RLS) policies.",
+    q: "How is clinic data kept separate?",
+    a: "All clinic data in Supabase (clinics, profiles, patients, appointments, queue_items, consultations, audit_logs) is scoped by clinic_id and protected with PostgreSQL Row-Level Security (RLS).",
   },
 ];
 
@@ -405,21 +422,21 @@ export default function LandingDirectoryPage() {
           <div className="space-y-6 lg:col-span-6">
             <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-400/10 px-3.5 py-1 font-telemetry text-[10px] uppercase tracking-[0.2em] text-cyan-300">
               <span className="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-400" />
-              AI-NATIVE CLINICAL OS // ₹0 PILOT FOR INDEPENDENT DOCTORS
+              CLINIC PORTFOLIO &amp; PRACTICE PLATFORM FOR DOCTORS
             </div>
 
             <h1 className="text-5xl font-bold leading-[0.96] tracking-[-0.04em] text-white sm:text-6xl xl:text-[4.6rem]">
-              Unlock clinical{" "}
+              Your clinic&apos;s digital{" "}
               <span className="font-editorial text-prism font-normal italic">
-                intelligence.
+                presence, unified.
               </span>
             </h1>
 
             <p className="max-w-lg text-sm leading-relaxed text-white/75 sm:text-base">
-              Built to replace bloated ₹23,000/year clinic portals. Every doctor
-              gets a public clinic page, online slot booking, live waiting-room
-              token queue, voice-to-Rx dictation, custom clinical fields, and
-              itemized billing—in under 2 minutes.
+              Give your practice a personal clinic portfolio with photos,
+              treatments, online slot booking, live waiting-room token queues,
+              voice &amp; shorthand notes, customizable fields, and itemized
+              receipts—all from one dashboard.
             </p>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -429,38 +446,52 @@ export default function LandingDirectoryPage() {
                 asChild
               >
                 <Link to="/signup">
-                  Launch Your Clinic Free
+                  Launch Your Clinic Portfolio
                   <ArrowRight className="ml-2 h-4 w-4" />
                 </Link>
               </Button>
 
-              <Button
-                size="lg"
-                variant="outline"
-                onClick={handleTryDemo}
-                disabled={loadingDemo}
-                className="h-11 rounded-full border-white/20 bg-white/[0.05] px-6 font-telemetry text-xs uppercase tracking-[0.14em] text-white backdrop-blur-md hover:bg-white/10"
-              >
-                {loadingDemo ? "Booting..." : "Open Live Doctor Cockpit"}
-                <ArrowUpRight className="ml-2 h-3.5 w-3.5 text-cyan-300" />
-              </Button>
+              {isSupabaseConfigured ? (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="h-11 rounded-full border-white/20 bg-white/[0.05] px-6 font-telemetry text-xs uppercase tracking-[0.14em] text-white backdrop-blur-md hover:bg-white/10"
+                  asChild
+                >
+                  <Link to="/login">
+                    Doctor Sign In
+                    <ArrowUpRight className="ml-2 h-3.5 w-3.5 text-cyan-300" />
+                  </Link>
+                </Button>
+              ) : (
+                <Button
+                  size="lg"
+                  variant="outline"
+                  onClick={handleTryDemo}
+                  disabled={loadingDemo}
+                  className="h-11 rounded-full border-white/20 bg-white/[0.05] px-6 font-telemetry text-xs uppercase tracking-[0.14em] text-white backdrop-blur-md hover:bg-white/10"
+                >
+                  {loadingDemo ? "Opening..." : "Open Local Sandbox"}
+                  <ArrowUpRight className="ml-2 h-3.5 w-3.5 text-cyan-300" />
+                </Button>
+              )}
             </div>
 
-            {/* Key Metrics Row */}
+            {/* Realistic Platform Highlights */}
             <div className="grid grid-cols-3 gap-4 border-t border-white/10 pt-5">
               <div>
-                <p className="tabular-nums text-2xl font-bold text-white">&lt; 45s</p>
-                <p className="text-xs text-white/55">Voice / shorthand to Rx</p>
+                <p className="tabular-nums text-2xl font-bold text-white">Portfolio</p>
+                <p className="text-xs text-white/55">Photos, bio &amp; treatments</p>
               </div>
               <div>
                 <p className="tabular-nums text-2xl font-bold text-emerald-400">
-                  {clinics.length} Clinics
+                  {clinics.length} {clinics.length === 1 ? "Clinic" : "Clinics"}
                 </p>
-                <p className="text-xs text-white/55">Live in network directory</p>
+                <p className="text-xs text-white/55">Published in live directory</p>
               </div>
               <div>
-                <p className="tabular-nums text-2xl font-bold text-cyan-300">₹0</p>
-                <p className="text-xs text-white/55">WhatsApp alerts &amp; setup</p>
+                <p className="tabular-nums text-2xl font-bold text-cyan-300">Live QMS</p>
+                <p className="text-xs text-white/55">Booking, Queue TV &amp; Rx</p>
               </div>
             </div>
           </div>
@@ -544,7 +575,7 @@ export default function LandingDirectoryPage() {
           </span>
           <span className="flex items-center gap-2">
             <MessageCircle className="h-3.5 w-3.5 text-emerald-400" />
-            ₹0 WhatsApp Turn Alerts
+            1-Click WhatsApp Turn Alerts
           </span>
           <span className="flex items-center gap-2">
             <Receipt className="h-3.5 w-3.5 text-amber-300" />
@@ -558,7 +589,7 @@ export default function LandingDirectoryPage() {
         <div className="mx-auto max-w-[1440px] px-5 sm:px-10">
           <div className="max-w-2xl">
             <p className="font-telemetry text-[11px] uppercase tracking-[0.22em] text-cyan-400">
-              CLINICAL OPERATING SYSTEM // CORE MODULES
+              PLATFORM CAPABILITIES // CORE MODULES
             </p>
             <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] sm:text-5xl">
               Everything your practice needs,{" "}
@@ -755,9 +786,18 @@ export default function LandingDirectoryPage() {
 
               <div className="divide-y divide-white/[0.08] border-y border-white/[0.08]">
                 {filtered.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-white/50">
-                    No clinics matched “{query}”.
-                  </p>
+                  <div className="space-y-3 py-10 text-center">
+                    <p className="text-sm text-white/65">
+                      {clinics.length === 0
+                        ? "No clinics have published their portfolio yet. Register your practice to launch the first live clinic page."
+                        : `No clinics matched “${query}”.`}
+                    </p>
+                    {clinics.length === 0 && (
+                      <Button size="sm" className="btn-prism rounded-full border-0 text-white" asChild>
+                        <Link to="/signup">Create Clinic Portfolio</Link>
+                      </Button>
+                    )}
+                  </div>
                 ) : (
                   filtered.map((clinic, idx) => {
                     const isSelected = activeClinic?.id === clinic.id;
@@ -817,7 +857,7 @@ export default function LandingDirectoryPage() {
 
             {/* Right: Floating Interactive Mobile Clinic Preview */}
             <div className="flex justify-center lg:col-span-5">
-              {activeClinic && (
+              {activeClinic ? (
                 <div className="animate-float-slow relative w-full max-w-[370px] rounded-[2.6rem] border border-fuchsia-400/30 bg-[#090717] p-3 shadow-[0_25px_80px_-15px_rgba(168,85,247,0.4)]">
                   <div className="mx-auto mb-3 h-5 w-24 rounded-full bg-black" />
 
@@ -859,7 +899,7 @@ export default function LandingDirectoryPage() {
                       </div>
                       <div className="flex items-center gap-1.5">
                         <MapPin className="h-3 w-3 text-cyan-400" />
-                        <span className="truncate">{activeClinic.city}</span>
+                        <span className="truncate">{activeClinic.city || "Online / Local"}</span>
                       </div>
                       <div className="flex items-center gap-1.5">
                         <Clock className="h-3 w-3 text-cyan-400" />
@@ -876,7 +916,7 @@ export default function LandingDirectoryPage() {
                       </p>
                       {activeSlots.length === 0 ? (
                         <p className="text-xs text-white/45">
-                          Check tomorrow&apos;s schedule on full page.
+                          Check upcoming dates on the clinic portfolio.
                         </p>
                       ) : (
                         <div className="grid grid-cols-3 gap-1.5">
@@ -905,7 +945,7 @@ export default function LandingDirectoryPage() {
                       >
                         <Link to={`/c/${activeClinic.slug}`}>
                           <CalendarCheck className="mr-1.5 h-3.5 w-3.5" />
-                          Book Now
+                          View Portfolio &amp; Book
                         </Link>
                       </Button>
                       <Button
@@ -921,28 +961,63 @@ export default function LandingDirectoryPage() {
                     </div>
                   </div>
                 </div>
+              ) : (
+                <div className="hud-frame w-full max-w-[370px] rounded-[2rem] border border-cyan-400/25 bg-[#080c17] p-6 text-left">
+                  <span className="font-telemetry text-[10px] uppercase tracking-[0.2em] text-cyan-300">
+                    PORTFOLIO PREVIEW // /C/YOUR-CLINIC
+                  </span>
+                  <h4 className="mt-3 text-xl font-bold text-white">
+                    Your Personal Clinic Portfolio
+                  </h4>
+                  <p className="mt-2 text-xs leading-relaxed text-white/65">
+                    Add your portrait, clinic photos, qualifications, treatment list,
+                    timings, and gallery inside your dashboard to publish your
+                    living clinic page here.
+                  </p>
+                  <div className="mt-5 space-y-2 rounded-xl border border-white/10 bg-black/30 p-3.5 text-xs text-white/75">
+                    <p className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      Doctor portrait &amp; clinic cover photo
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      Treatments &amp; clinic photo gallery
+                    </p>
+                    <p className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-emerald-400" />
+                      Direct slot booking &amp; live Queue TV
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    className="btn-prism mt-5 w-full rounded-full border-0 text-xs font-semibold text-white"
+                    asChild
+                  >
+                    <Link to="/signup">Publish Your Clinic Page</Link>
+                  </Button>
+                </div>
               )}
             </div>
           </div>
         </div>
       </section>
 
-      {/* STAGE 5: Comparison vs Legacy + Doctor Stories */}
+      {/* STAGE 5: Comparison vs Legacy + Portfolio Offerings */}
       <section id="compare" className="border-t border-white/[0.07] bg-[#020306] py-20">
         <div className="mx-auto max-w-[1440px] space-y-20 px-5 sm:px-10">
           <div>
             <p className="font-telemetry text-[11px] uppercase tracking-[0.22em] text-amber-300">
-              ECONOMICS &amp; CONTROL
+              PRACTICE PRESENCE &amp; CONTROL
             </p>
             <h2 className="mt-2 text-3xl font-bold tracking-[-0.03em] sm:text-4xl">
-              Why independent doctors switch to CalcuHEALTH
+              Why independent doctors choose CalcuHEALTH
             </h2>
 
             <div className="mt-8 overflow-hidden rounded-2xl border border-white/10 bg-[#070a12]">
               <div className="grid grid-cols-3 border-b border-white/10 bg-white/[0.03] px-6 py-4 font-telemetry text-[11px] uppercase tracking-[0.16em] text-white/60">
                 <span>Capability</span>
-                <span>Legacy Portals (₹23k/yr)</span>
-                <span className="text-emerald-300">CalcuHEALTH OS</span>
+                <span>Conventional Portals</span>
+                <span className="text-emerald-300">CalcuHEALTH</span>
               </div>
               <div className="divide-y divide-white/[0.07]">
                 {COMPARISON_ROWS.map((row) => (
@@ -961,34 +1036,56 @@ export default function LandingDirectoryPage() {
             </div>
           </div>
 
-          {/* Sample Doctor Stories (Placeholder until real clinics onboard) */}
-          <div>
+          {/* Personal Clinic Portfolio + Custom Premium Service */}
+          <div id="portfolio-plans">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p className="font-telemetry text-[11px] uppercase tracking-[0.22em] text-cyan-400">
-                  PILOT FEEDBACK // SAMPLE STORIES
+                  CLINIC PORTFOLIO OPTIONS
                 </p>
                 <h2 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">
-                  Designed around real OPD workflows
+                  Start with our default portfolio, or request a personalized build
                 </h2>
               </div>
-              <Badge variant="outline" className="border-white/15 text-xs text-white/55">
-                Demo Clinic Showcase
+              <Badge variant="outline" className="border-white/15 text-xs text-white/65">
+                Custom design option available inside dashboard
               </Badge>
             </div>
 
-            <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-3">
-              {TESTIMONIALS.map((t) => (
+            <div className="mt-8 grid grid-cols-1 gap-6 md:grid-cols-2">
+              {PORTFOLIO_OFFERINGS.map((plan) => (
                 <div
-                  key={t.name}
-                  className="flex flex-col justify-between rounded-2xl border border-white/10 bg-[#070a12] p-6"
+                  key={plan.title}
+                  className={`flex flex-col justify-between rounded-3xl border p-7 ${plan.accent}`}
                 >
-                  <p className="text-sm leading-relaxed text-white/75">
-                    &ldquo;{t.quote}&rdquo;
-                  </p>
-                  <div className="mt-6 border-t border-white/[0.07] pt-4">
-                    <p className="text-sm font-semibold text-white">{t.name}</p>
-                    <p className="text-xs text-white/50">{t.role}</p>
+                  <div>
+                    <span className="font-telemetry inline-block rounded-full border border-white/15 bg-white/[0.05] px-3 py-1 text-[10px] uppercase tracking-[0.18em] text-cyan-300">
+                      {plan.badge}
+                    </span>
+                    <h3 className="mt-4 text-2xl font-bold text-white">
+                      {plan.title}
+                    </h3>
+                    <p className="mt-2 text-sm text-white/65">{plan.subtitle}</p>
+                    <ul className="mt-5 space-y-2.5 text-sm text-white/85">
+                      {plan.points.map((pt) => (
+                        <li key={pt} className="flex items-start gap-2.5">
+                          <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                          <span>{pt}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  <div className="mt-7 pt-4">
+                    <Button
+                      className="btn-prism h-10 rounded-full border-0 px-6 font-telemetry text-xs font-semibold uppercase tracking-[0.12em] text-white"
+                      asChild
+                    >
+                      <Link to={plan.ctaTo}>
+                        {plan.ctaLabel}
+                        <ArrowRight className="ml-2 h-3.5 w-3.5" />
+                      </Link>
+                    </Button>
                   </div>
                 </div>
               ))}
@@ -1008,9 +1105,9 @@ export default function LandingDirectoryPage() {
               Built with multi-tenant PostgreSQL Row-Level Security
             </h2>
             <p className="text-sm leading-relaxed text-white/65">
-              Each clinic workspace is isolated at the database policy level.
-              Whether you run in zero-cost local mode or connect Supabase Free
-              Tier, patient data stays scoped strictly to your clinic.
+              Each clinic workspace is isolated at the database policy level so
+              every practice controls its own patients, appointments,
+              consultations, and portfolio assets.
             </p>
             <div className="grid grid-cols-2 gap-3 pt-2 text-xs">
               <div className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
@@ -1079,9 +1176,9 @@ export default function LandingDirectoryPage() {
             <div className="space-y-3 md:col-span-2">
               <BrandMark />
               <p className="max-w-sm text-xs leading-relaxed text-white/55">
-                CalcuHEALTH is an independent multi-tenant clinical operating
-                system—helping doctors launch online booking, live queues, and
-                AI-assisted prescriptions at near-zero cost.
+                CalcuHEALTH helps independent clinics launch a personal online
+                portfolio, slot booking, live patient queue, and consultation
+                workflow from one unified dashboard.
               </p>
             </div>
             <div className="space-y-2 text-xs">
@@ -1091,8 +1188,8 @@ export default function LandingDirectoryPage() {
               <div className="flex flex-col space-y-2 text-white/70">
                 <a href="#suite" className="hover:text-white">Core Modules</a>
                 <a href="#specialties" className="hover:text-white">Specialties</a>
-                <a href="#directory" className="hover:text-white">Find a Doctor</a>
-                <a href="#compare" className="hover:text-white">CalcuHEALTH vs Legacy</a>
+                <a href="#directory" className="hover:text-white">Live Clinics</a>
+                <a href="#portfolio-plans" className="hover:text-white">Portfolio Options</a>
               </div>
             </div>
             <div className="space-y-2 text-xs">
@@ -1102,8 +1199,7 @@ export default function LandingDirectoryPage() {
               <div className="flex flex-col space-y-2 text-white/70">
                 <Link to="/signup" className="hover:text-white">Register New Clinic</Link>
                 <Link to="/login" className="hover:text-white">Doctor Sign In</Link>
-                <Link to="/c/dr-arjun-mehta" className="hover:text-white">Sample Booking Page</Link>
-                <Link to="/queue/dr-arjun-mehta" className="hover:text-white">Sample Queue TV</Link>
+                <a href="#compare" className="hover:text-white">Why CalcuHEALTH</a>
               </div>
             </div>
           </div>

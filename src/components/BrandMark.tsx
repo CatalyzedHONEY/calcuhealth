@@ -103,7 +103,7 @@ export function CalcuHealthEmblem({ className = "h-9 w-9" }: { className?: strin
 
 export function BrandMark({
   to = "/",
-  subtitle = "Clinical Operating System",
+  subtitle = "",
   compact = false,
 }: BrandMarkProps) {
   const content = (
@@ -118,7 +118,7 @@ export function BrandMark({
             HEALTH
           </span>
         </span>
-        {!compact && (
+        {!compact && subtitle && (
           <span className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
             {subtitle}
           </span>

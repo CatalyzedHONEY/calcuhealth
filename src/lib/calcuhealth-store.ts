@@ -14,8 +14,10 @@ import type {
   AppointmentStatus,
   AuthSessionUser,
   Clinic,
+  ClinicPortfolio,
   Consultation,
   CustomClinicalField,
+  CustomPortfolioRequest,
   Patient,
   QueueItem,
   QueueStatus,
@@ -26,12 +28,49 @@ const STORAGE_KEY = "calcuhealth_local_db_v2";
 const SESSION_KEY = "calcuhealth_local_session_v1";
 const STORE_EVENT = "calcuhealth:store-updated";
 
+export const DEFAULT_PORTFOLIO: ClinicPortfolio = {
+  avatarUrl: "",
+  coverUrl: "",
+  galleryUrls: [],
+  experienceYears: "",
+  languages: "English, Hindi",
+  highlights: [],
+  services: [],
+  accentPreset: "emerald",
+  mapsUrl: "",
+  websiteUrl: "",
+  instagramUrl: "",
+  customPortfolioStatus: "none",
+};
+
+export function normalizePortfolio(raw?: unknown): ClinicPortfolio {
+  if (!raw || typeof raw !== "object") {
+    return { ...DEFAULT_PORTFOLIO, galleryUrls: [], highlights: [], services: [] };
+  }
+  const obj = raw as Partial<ClinicPortfolio>;
+  return {
+    avatarUrl: typeof obj.avatarUrl === "string" ? obj.avatarUrl : "",
+    coverUrl: typeof obj.coverUrl === "string" ? obj.coverUrl : "",
+    galleryUrls: Array.isArray(obj.galleryUrls) ? obj.galleryUrls.filter(Boolean) : [],
+    experienceYears: typeof obj.experienceYears === "string" ? obj.experienceYears : "",
+    languages: typeof obj.languages === "string" ? obj.languages : "English, Hindi",
+    highlights: Array.isArray(obj.highlights) ? obj.highlights.filter(Boolean) : [],
+    services: Array.isArray(obj.services) ? obj.services : [],
+    accentPreset: obj.accentPreset ?? "emerald",
+    mapsUrl: typeof obj.mapsUrl === "string" ? obj.mapsUrl : "",
+    websiteUrl: typeof obj.websiteUrl === "string" ? obj.websiteUrl : "",
+    instagramUrl: typeof obj.instagramUrl === "string" ? obj.instagramUrl : "",
+    customPortfolioStatus: obj.customPortfolioStatus ?? "none",
+  };
+}
+
 interface LocalDatabase {
   clinics: Clinic[];
   patients: Patient[];
   appointments: Appointment[];
   queue: QueueItem[];
   consultations: Consultation[];
+  portfolioRequests?: CustomPortfolioRequest[];
 }
 
 function createInitialDb(): LocalDatabase {
@@ -41,6 +80,7 @@ function createInitialDb(): LocalDatabase {
     appointments: structuredClone(SEED_APPOINTMENTS),
     queue: structuredClone(SEED_QUEUE),
     consultations: structuredClone(SEED_CONSULTATIONS),
+    portfolioRequests: [],
   };
 }
 
@@ -283,6 +323,7 @@ export async function signUpAndOnboardClinic(
     acceptingOnlineBookings: true,
     requiredFields: structuredClone(DEFAULT_CLINICAL_FIELDS),
     rxTemplates: [],
+    portfolio: normalizePortfolio(),
     createdAt: new Date().toISOString(),
   };
 
@@ -353,32 +394,35 @@ export async function updateClinic(
   patch: Partial<Clinic>
 ): Promise<Clinic> {
   if (isSupabaseConfigured && supabase) {
+    const payload: Record<string, unknown> = {};
+    if (patch.name !== undefined) payload.name = patch.name;
+    if (patch.slug !== undefined) payload.slug = patch.slug;
+    if (patch.doctorName !== undefined) payload.doctor_name = patch.doctorName;
+    if (patch.qualifications !== undefined) payload.qualifications = patch.qualifications;
+    if (patch.regNumber !== undefined) payload.reg_number = patch.regNumber;
+    if (patch.specialty !== undefined) payload.specialty = patch.specialty;
+    if (patch.tagline !== undefined) payload.tagline = patch.tagline;
+    if (patch.bio !== undefined) payload.bio = patch.bio;
+    if (patch.phone !== undefined) payload.phone = patch.phone;
+    if (patch.email !== undefined) payload.email = patch.email;
+    if (patch.address !== undefined) payload.address = patch.address;
+    if (patch.city !== undefined) payload.city = patch.city;
+    if (patch.consultationFee !== undefined) payload.consultation_fee = patch.consultationFee;
+    if (patch.slotDurationMins !== undefined) payload.slot_duration_mins = patch.slotDurationMins;
+    if (patch.workingHours !== undefined) payload.working_hours = patch.workingHours;
+    if (patch.isPublished !== undefined) payload.is_published = patch.isPublished;
+    if (patch.requiredFields !== undefined) payload.required_fields = patch.requiredFields;
+    if (patch.rxTemplates !== undefined) payload.rx_templates = patch.rxTemplates;
+    if (patch.portfolio !== undefined) payload.portfolio = patch.portfolio;
+
     const { data, error } = await supabase
       .from("clinics")
-      .update({
-        name: patch.name,
-        slug: patch.slug,
-        doctor_name: patch.doctorName,
-        qualifications: patch.qualifications,
-        reg_number: patch.regNumber,
-        specialty: patch.specialty,
-        tagline: patch.tagline,
-        bio: patch.bio,
-        phone: patch.phone,
-        email: patch.email,
-        address: patch.address,
-        city: patch.city,
-        consultation_fee: patch.consultationFee,
-        slot_duration_mins: patch.slotDurationMins,
-        working_hours: patch.workingHours,
-        is_published: patch.isPublished,
-        required_fields: patch.requiredFields,
-        rx_templates: patch.rxTemplates,
-      })
+      .update(payload)
       .eq("id", clinicId)
       .select()
       .single();
     if (error) throw new Error(error.message);
+    window.dispatchEvent(new CustomEvent(STORE_EVENT));
     return mapSupabaseClinic(data);
   }
 
@@ -401,6 +445,132 @@ export async function updateClinic(
   db.clinics[idx] = updated;
   writeLocalDb(db);
   return updated;
+}
+
+// ─── Portfolio Assets & Custom Design Requests ────────────────────────────────
+
+export async function uploadClinicAsset(
+  clinicId: string,
+  file: File,
+  folder: "avatar" | "cover" | "gallery"
+): Promise<string> {
+  if (!file.type.startsWith("image/")) {
+    throw new Error("Please select an image file (PNG, JPG, or WebP).");
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    throw new Error("Image must be smaller than 5 MB.");
+  }
+
+  if (isSupabaseConfigured && supabase) {
+    const ext = file.name.split(".").pop()?.toLowerCase() || "jpg";
+    const filePath = `${clinicId}/${folder}-${Date.now()}.${ext}`;
+    const { error } = await supabase.storage
+      .from("clinic-assets")
+      .upload(filePath, file, { upsert: true, contentType: file.type });
+    if (error) throw new Error(error.message);
+
+    const { data } = supabase.storage.from("clinic-assets").getPublicUrl(filePath);
+    return data.publicUrl;
+  }
+
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(new Error("Could not read image file."));
+    reader.readAsDataURL(file);
+  });
+}
+
+export async function listPortfolioRequests(
+  clinicId: string
+): Promise<CustomPortfolioRequest[]> {
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("portfolio_requests")
+      .select("*")
+      .eq("clinic_id", clinicId)
+      .order("created_at", { ascending: false });
+    if (error) return [];
+    return (data ?? []).map((r: Record<string, unknown>) => ({
+      id: String(r.id),
+      clinicId: String(r.clinic_id),
+      contactName: String(r.contact_name ?? ""),
+      contactPhone: String(r.contact_phone ?? ""),
+      preferredStyle: String(r.preferred_style ?? ""),
+      customDomainWanted: String(r.custom_domain_wanted ?? ""),
+      requirements: String(r.requirements ?? ""),
+      status: (r.status as CustomPortfolioRequest["status"]) ?? "pending",
+      createdAt: String(r.created_at),
+    }));
+  }
+  return (readLocalDb().portfolioRequests ?? []).filter(
+    (r) => r.clinicId === clinicId
+  );
+}
+
+export async function submitPortfolioRequest(input: {
+  clinicId: string;
+  currentPortfolio: ClinicPortfolio;
+  contactName: string;
+  contactPhone: string;
+  preferredStyle: string;
+  customDomainWanted: string;
+  requirements: string;
+}): Promise<CustomPortfolioRequest> {
+  const nextPortfolio: ClinicPortfolio = {
+    ...input.currentPortfolio,
+    customPortfolioStatus: "requested",
+  };
+
+  if (isSupabaseConfigured && supabase) {
+    const { data, error } = await supabase
+      .from("portfolio_requests")
+      .insert({
+        clinic_id: input.clinicId,
+        contact_name: input.contactName.trim(),
+        contact_phone: input.contactPhone.trim(),
+        preferred_style: input.preferredStyle.trim(),
+        custom_domain_wanted: input.customDomainWanted.trim(),
+        requirements: input.requirements.trim(),
+      })
+      .select()
+      .single();
+    if (error) throw new Error(error.message);
+
+    await updateClinic(input.clinicId, { portfolio: nextPortfolio });
+
+    return {
+      id: String(data.id),
+      clinicId: String(data.clinic_id),
+      contactName: String(data.contact_name ?? ""),
+      contactPhone: String(data.contact_phone ?? ""),
+      preferredStyle: String(data.preferred_style ?? ""),
+      customDomainWanted: String(data.custom_domain_wanted ?? ""),
+      requirements: String(data.requirements ?? ""),
+      status: (data.status as CustomPortfolioRequest["status"]) ?? "pending",
+      createdAt: String(data.created_at),
+    };
+  }
+
+  const db = readLocalDb();
+  const req: CustomPortfolioRequest = {
+    id: `preq-${crypto.randomUUID().slice(0, 8)}`,
+    clinicId: input.clinicId,
+    contactName: input.contactName.trim(),
+    contactPhone: input.contactPhone.trim(),
+    preferredStyle: input.preferredStyle.trim(),
+    customDomainWanted: input.customDomainWanted.trim(),
+    requirements: input.requirements.trim(),
+    status: "pending",
+    createdAt: new Date().toISOString(),
+  };
+  db.portfolioRequests = [req, ...(db.portfolioRequests ?? [])];
+  const cIdx = db.clinics.findIndex((c) => c.id === input.clinicId);
+  if (cIdx !== -1) {
+    db.clinics[cIdx] = { ...db.clinics[cIdx], portfolio: nextPortfolio };
+  }
+  writeLocalDb(db);
+  return req;
 }
 
 // ─── Patients ─────────────────────────────────────────────────────────────────
@@ -1143,6 +1313,7 @@ function mapSupabaseClinic(row: Record<string, unknown>): Clinic {
         ? (row.required_fields as CustomClinicalField[])
         : DEFAULT_CLINICAL_FIELDS,
     rxTemplates: (row.rx_templates as RxTemplateItem[]) ?? [],
+    portfolio: normalizePortfolio(row.portfolio),
     createdAt: String(row.created_at),
   };
 }

@@ -129,7 +129,9 @@ export default function LoginPage() {
               Doctor Sign In
             </CardTitle>
             <CardDescription>
-              Open your CalcuHEALTH cockpit or launch a live demo clinic.
+              {isSupabaseConfigured
+                ? "Sign in to manage your clinic portfolio, queue, and consultations."
+                : "Open your CalcuHEALTH cockpit or explore a local sample clinic."}
             </CardDescription>
           </CardHeader>
 
@@ -155,7 +157,7 @@ export default function LoginPage() {
                     id="email"
                     type="email"
                     autoComplete="email"
-                    placeholder="dr.mehta@calcuhealth.demo"
+                    placeholder="doctor@yourclinic.com"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     disabled={loading}

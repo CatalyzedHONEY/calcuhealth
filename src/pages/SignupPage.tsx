@@ -93,8 +93,8 @@ export default function SignupPage() {
               Launch Your Clinic on CalcuHEALTH
             </CardTitle>
             <CardDescription>
-              Create your doctor profile, public booking URL, and custom clinical
-              cockpit in under 2 minutes.
+              Set up your doctor profile, personal clinic portfolio link, and
+              consultation workspace.
             </CardDescription>
           </CardHeader>
 

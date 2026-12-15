@@ -539,7 +539,7 @@ export function ConsultationTab({
                         variant={voice.listening ? "destructive" : "outline"}
                         onClick={voice.toggle}
                         className="shrink-0"
-                        title="Dictate clinical notes using browser microphone (₹0)"
+                        title="Dictate clinical notes using browser microphone"
                       >
                         {voice.listening ? (
                           <>

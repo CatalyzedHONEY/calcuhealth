@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   CalendarDays,
   ExternalLink,
+  Globe,
   LayoutDashboard,
   Search,
   Settings,
@@ -17,7 +18,7 @@ interface CommandPaletteProps {
   onClose: () => void;
   clinic: Clinic;
   patients: Patient[];
-  onNavigateTab: (tab: "overview" | "consult" | "patients" | "appointments" | "settings") => void;
+  onNavigateTab: (tab: "overview" | "consult" | "patients" | "appointments" | "portfolio" | "settings") => void;
   onOpenConsult: (patientId: string) => void;
 }
 
@@ -73,6 +74,13 @@ export function CommandPalette({
         hint: "Schedule",
         icon: <CalendarDays className="h-4 w-4 text-amber-500" />,
         run: () => onNavigateTab("appointments"),
+      },
+      {
+        id: "nav-portfolio",
+        label: "Edit Clinic Portfolio & Photos",
+        hint: "Personal page",
+        icon: <Globe className="h-4 w-4 text-cyan-500" />,
+        run: () => onNavigateTab("portfolio"),
       },
       {
         id: "nav-settings",
