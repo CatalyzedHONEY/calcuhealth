@@ -1,22 +1,18 @@
-"use client";
- 
-
+import { useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import {
-  useState,
-  useCallback,
-  useEffect
-} from "react"
-
-import { useAppointments } from "../hooks/useAppointments"
-import { useCreateAppointment } from "../hooks/useCreateAppointment"
-import { useUpdateAppointment } from "../hooks/useUpdateAppointment"
-
-
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/lib/supabase";
+  AlertCircle,
+  ArrowRight,
+  CheckCircle2,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
+import { BrandMark } from "@/components/BrandMark";
+import { ThemeToggle } from "@/components/ThemeProvider";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Card,
   CardContent,
@@ -24,500 +20,242 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import {
-  HeartPulse,
-  Mail,
-  Lock,
-  ArrowRight,
-  Loader2,
-  AlertCircle,
-  ShieldCheck,
-  Building2,
-} from "lucide-react";
- 
-// ─── Types ─────────────────────────────────────────────────────────────────
- 
-interface LoginFormState {
-  email: string;
-  password: string;
-}
- 
-interface LoginError {
-  field: "email" | "password" | "global" | null;
-  message: string;
-}
- 
-// ─── Helpers ───────────────────────────────────────────────────────────────
- 
-function validateEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-}
- 
-function resolveErrorMessage(code: string | undefined): string {
-  switch (code) {
-    case "invalid_credentials":
-      return "Invalid email or password. Please try again.";
-    case "email_not_confirmed":
-      return "Please verify your email before signing in.";
-    case "user_not_found":
-      return "No account found with this email.";
-    case "too_many_requests":
-      return "Too many attempts. Please wait a moment and try again.";
-    default:
-      return "Something went wrong. Please try again.";
-  }
-}
- 
-// ─── Sub-components ────────────────────────────────────────────────────────
- 
-function BrandMark() {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 shadow-md shadow-emerald-600/20">
-        <HeartPulse className="h-4.5 w-4.5 text-white" strokeWidth={2} />
-      </div>
-      <div className="flex flex-col leading-none">
-        <span className="text-base font-semibold tracking-tight text-foreground">
-          Clinic OS
-        </span>
-        <span className="text-[10px] font-medium uppercase tracking-widest text-muted-foreground">
-          AI-Native EHR Platform
-        </span>
-      </div>
-    </div>
-  );
-}
- 
-function TrustFooter() {
-  return (
-    <div className="flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
-      <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />
-      <span>HIPAA Compliant</span>
-      <span className="opacity-40">·</span>
-      <span>256-bit TLS</span>
-      <span className="opacity-40">·</span>
-      <span>SOC 2 Type II</span>
-    </div>
-  );
-}
- 
-interface FieldErrorProps {
-  message: string;
-}
- 
-function FieldError({ message }: FieldErrorProps) {
-  return (
-    <p className="mt-1.5 flex items-center gap-1.5 text-[12px] text-destructive">
-      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
-      {message}
-    </p>
-  );
-}
- 
-interface GlobalErrorProps {
-  message: string;
-}
- 
-function GlobalError({ message }: GlobalErrorProps) {
-  return (
-    <div
-      role="alert"
-      aria-live="assertive"
-      className="flex items-start gap-3 rounded-lg border border-destructive/20 bg-destructive/5 px-4 py-3"
-    >
-      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-destructive" />
-      <p className="text-sm text-destructive">{message}</p>
-    </div>
-  );
-}
- 
-// ─── Page ──────────────────────────────────────────────────────────────────
+import { signInDemoClinic, signInWithEmail } from "@/lib/calcuhealth-store";
+import { isSupabaseConfigured } from "@/lib/supabase";
+import { toast } from "sonner";
 
 export default function LoginPage() {
   const navigate = useNavigate();
-
-  const {
-  appointments,
-  loading: appointmentsLoading,
-  error: appointmentsError
-} = useAppointments()
-
-const {
-  create,
-  loading: createLoading,
-  error: createError
-} = useCreateAppointment()
-
-
-const {
-  update,
-  loading: updateLoading,
-  error: updateError
-} = useUpdateAppointment()
-
-
-
-
-
-  
- 
-  const [form, setForm] = useState<LoginFormState>({ email: "", password: "" });
-  const [error, setError] = useState<LoginError>({ field: null, message: "" });
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
- 
-  const handleChange = useCallback(
-    (e: React.ChangeEvent<HTMLInputElement>) => {
-      const { name, value } = e.target;
-      setForm((prev) => ({ ...prev, [name]: value }));
-      // Clear error on input change
-      if (error.field === name || error.field === "global") {
-        setError({ field: null, message: "" });
-      }
-    },
-    [error.field]
-  );
 
-  const handleSubmit = async (
-  e: React.FormEvent<HTMLFormElement>
-) => {
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setError("");
 
-  e.preventDefault()
-
-  setError({
-    field: null,
-    message: ""
-  })
-
-  const {
-    email,
-    password
-  } = form
-
-  const trimmedEmail =
-    email.trim()
-
-  if (!trimmedEmail) {
-    setError({
-      field: "email",
-      message:
-        "Email is required."
-    })
-
-    return
-  }
-
-  if (
-    !validateEmail(
-      trimmedEmail
-    )
-  ) {
-    setError({
-      field: "email",
-      message:
-        "Enter a valid email address."
-    })
-
-    return
-  }
-
-  
-
-  if (
-    password.length < 6
-  ) {
-
-    setError({
-      field: "password",
-      message:
-        "Password must be at least 6 characters."
-    })
-
-    return
-  }
-
-  setLoading(true)
-
-  try {
-
-    const {
-      error:
-        authError
-    } =
-      await supabase
-        .auth
-        .signInWithPassword({
-          email:
-            trimmedEmail,
-
-          password
-        })
-
-    if (
-      authError
-    ) {
-
-      setError({
-        field:
-          "global",
-
-        message:
-          resolveErrorMessage(
-            authError.code
-          )
-      })
-
-      return
+    const trimmedEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      setError("Please enter a valid work email address.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
+      return;
     }
 
-    navigate(
-      "/dashboard",
-      {
-        replace:
-          true
-      }
-    )
+    setLoading(true);
+    try {
+      await signInWithEmail(trimmedEmail, password);
+      toast.success("Welcome back to CalcuHEALTH");
+      navigate("/dashboard", { replace: true });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Sign in failed.");
+    } finally {
+      setLoading(false);
+    }
+  };
 
-  } catch {
+  const handleDemoLogin = async (clinicId: string) => {
+    setLoading(true);
+    try {
+      const user = await signInDemoClinic(clinicId);
+      toast.success(`Signed in as ${user.fullName}`);
+      navigate("/dashboard", { replace: true });
+    } finally {
+      setLoading(false);
+    }
+  };
 
-    setError({
-      field:
-        "global",
-
-      message:
-        "A network error occurred."
-    })
-
-  } finally {
-
-    setLoading(
-      false
-    )
-
-  }
-
-}
- 
-
- 
-  const emailHasError = error.field === "email";
-  const passwordHasError = error.field === "password";
-
-  useEffect(() => {
-  console.log("HOOK:", {
-  appointments,
-  appointmentsLoading,
-  appointmentsError
-})
-}, [
-  appointments,
-  appointmentsLoading,
-  appointmentsError
-])
-
-  
- 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden bg-background px-4 py-10">
- 
-      {/* Subtle background gradient */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
-      >
-        <div className="absolute -top-40 left-1/2 h-[500px] w-[700px] -translate-x-1/2 rounded-full bg-emerald-500/5 blur-3xl" />
-        <div className="absolute bottom-0 right-0 h-[300px] w-[400px] rounded-full bg-emerald-600/5 blur-3xl" />
-      </div>
- 
-      {/* Enterprise badge */}
-      <div className="mb-8 flex items-center gap-2 rounded-full border border-border/60 bg-muted/40 px-3.5 py-1.5 text-[12px] text-muted-foreground backdrop-blur-sm">
-        <Building2 className="h-3.5 w-3.5 text-emerald-600" />
-        <span>Multi-tenant clinical workspace</span>
-      </div>
- 
-      {/* Card */}
-      <Card className="w-full max-w-[400px] rounded-2xl border border-border/60 bg-background/80 shadow-xl shadow-black/5 backdrop-blur-md">
-        <CardHeader className="space-y-5 px-8 pb-0 pt-8">
-          <BrandMark />
-          <div>
-            <CardTitle className="text-xl font-semibold tracking-tight text-foreground">
-              Sign in to your workspace
-            </CardTitle>
-            <CardDescription className="mt-1 text-[13.5px] text-muted-foreground">
-              Enter your credentials to access the platform.
-            </CardDescription>
+    <div className="grid min-h-screen grid-cols-1 bg-background lg:grid-cols-12">
+      {/* Left Showcase Panel */}
+      <div className="relative hidden flex-col justify-between overflow-hidden border-r border-border/60 bg-grid-pattern p-12 lg:col-span-5 lg:flex">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -left-20 -top-20 h-96 w-96 rounded-full bg-emerald-500/15 blur-[110px]"
+        />
+        <BrandMark />
+
+        <div className="space-y-6">
+          <h1 className="text-3xl font-bold leading-tight tracking-tight">
+            Your entire clinic cockpit,{" "}
+            <span className="text-emerald-500">built for speed.</span>
+          </h1>
+          <p className="text-sm leading-relaxed text-muted-foreground">
+            Manage online appointments, walk-in tokens, configurable clinical
+            fields, and printable Rx from one ultra-fast workspace.
+          </p>
+          <div className="space-y-2.5 text-xs text-muted-foreground">
+            <p className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              Instant `/c/your-clinic` public booking link
+            </p>
+            <p className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              AI shorthand-to-Rx note structuring
+            </p>
+            <p className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4 text-emerald-500" />
+              Strict multi-tenant clinic data isolation
+            </p>
           </div>
-        </CardHeader>
- 
-        <CardContent className="px-8 pb-8 pt-6">
-          <form onSubmit={handleSubmit} noValidate className="space-y-4">
- 
-            {/* Global error */}
-            {error.field === "global" && (
-              <GlobalError message={error.message} />
-            )}
- 
-            {/* Email */}
-            <div className="space-y-1.5">
-              <Label
- 
-   
-                htmlFor="email"
-                className="text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground"
-              >
-                Work email
-              </Label>
-              <div className="relative">
-                <Mail
-                  className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  autoFocus
-                  placeholder="you@clinic.com"
-                  value={form.email}
-                  onChange={handleChange}
-                  disabled={loading}
-                  aria-invalid={emailHasError}
-                  aria-describedby={emailHasError ? "email-error" : undefined}
-                  className={`h-10 pl-10 text-sm transition-shadow focus-visible:ring-emerald-500/30 ${
-                    emailHasError
-                      ? "border-destructive focus-visible:ring-destructive/20"
-                      : ""
-                  }`}
-                />
-              </div>
-              {emailHasError && (
-                <span id="email-error">
-                  <FieldError message={error.message} />
-                </span>
-              )}
-            </div>
- 
-            {/* Password */}
-            <div className="space-y-1.5">
-              <div className="flex items-center justify-between">
-                <Label
-                  htmlFor="password"
-                  className="text-[11.5px] font-medium uppercase tracking-wider text-muted-foreground"
+        </div>
+
+        <p className="text-xs text-muted-foreground">
+          {isSupabaseConfigured
+            ? "Connected to Supabase Cloud"
+            : "Interactive Local Mode active"}
+        </p>
+      </div>
+
+      {/* Right Auth Form */}
+      <div className="relative flex flex-col items-center justify-center px-4 py-10 lg:col-span-7">
+        <div className="absolute right-6 top-6 flex items-center gap-2">
+          <ThemeToggle />
+        </div>
+
+        <div className="mb-6 lg:hidden">
+          <BrandMark />
+        </div>
+
+        <Card className="w-full max-w-[430px] rounded-2xl border-border/70 bg-card/90 shadow-2xl shadow-black/5">
+          <CardHeader className="space-y-1.5 px-8 pb-0 pt-8">
+            <CardTitle className="text-2xl font-bold tracking-tight">
+              Doctor Sign In
+            </CardTitle>
+            <CardDescription>
+              Open your CalcuHEALTH cockpit or launch a live demo clinic.
+            </CardDescription>
+          </CardHeader>
+
+          <CardContent className="px-8 pb-8 pt-6">
+            <form onSubmit={handleSubmit} noValidate className="space-y-4">
+              {error && (
+                <div
+                  role="alert"
+                  className="flex items-start gap-2.5 rounded-xl border border-destructive/30 bg-destructive/10 px-3.5 py-2.5 text-xs text-destructive"
                 >
+                  <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                  <span>{error}</span>
+                </div>
+              )}
+
+              <div className="space-y-1.5">
+                <Label htmlFor="email" className="text-xs font-medium text-muted-foreground">
+                  Work Email
+                </Label>
+                <div className="relative">
+                  <Mail className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="email"
+                    type="email"
+                    autoComplete="email"
+                    placeholder="dr.mehta@calcuhealth.demo"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    disabled={loading}
+                    className="h-10 pl-9"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="password" className="text-xs font-medium text-muted-foreground">
                   Password
                 </Label>
-                <a
-                  href="/forgot-password"
-                  tabIndex={loading ? -1 : 0}
-                  className="text-[12px] font-medium text-emerald-600 transition-colors hover:text-emerald-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-1 rounded-sm"
-                >
-                  Forgot password?
-                </a>
+                <div className="relative">
+                  <Lock className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                  <Input
+                    id="password"
+                    type="password"
+                    autoComplete="current-password"
+                    placeholder="••••••••"
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    disabled={loading}
+                    className="h-10 pl-9"
+                  />
+                </div>
               </div>
-              <div className="relative">
-                <Lock
-                  className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
-                  aria-hidden="true"
-                />
-                <Input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  placeholder="••••••••••"
-                  value={form.password}
-                  onChange={handleChange}
-                  disabled={loading}
-                  aria-invalid={passwordHasError}
-                  aria-describedby={
-                    passwordHasError ? "password-error" : undefined
-                  }
-                  className={`h-10 pl-10 text-sm transition-shadow focus-visible:ring-emerald-500/30 ${
-                    passwordHasError
-                      ? "border-destructive focus-visible:ring-destructive/20"
-                      : ""
-                  }`}
-                />
-              </div>
-              {passwordHasError && (
-                <span id="password-error">
-                  <FieldError message={error.message} />
-                </span>
-              )}
-            </div>
- 
-            {/* Submit */}
-            <Button
-              type="submit"
-              disabled={loading}
-              className="mt-2 h-10 w-full gap-2 bg-emerald-600 text-sm font-medium text-white shadow-sm shadow-emerald-600/20 transition-all hover:bg-emerald-700 hover:shadow-md hover:shadow-emerald-600/25 active:scale-[0.99] disabled:opacity-60"
-            >
-              {loading ? (
-                <>
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                  Signing in…
-                </>
-              ) : (
-                <>
-                  Sign in
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </>
-              )}
-            </Button>
- 
-            {/* SSO divider */}
-            <div className="flex items-center gap-3 pt-1">
-              <Separator className="flex-1" />
-              <span className="text-[11px] text-muted-foreground">
-                or
-              </span>
-              <Separator className="flex-1" />
-            </div>
- 
-            {/* SSO */}
-            <Button
-              type="button"
-              variant="outline"
-              disabled={loading}
-              className="h-10 w-full gap-2 text-sm font-medium text-foreground transition-colors hover:bg-muted/60"
-              onClick={() => {
-                // Wire up: supabase.auth.signInWithSSO({ domain: tenantDomain })
-              }}
-            >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 20 20"
-                fill="none"
-                aria-hidden="true"
+
+              <Button
+                type="submit"
+                disabled={loading}
+                className="h-10 w-full bg-emerald-500 font-semibold text-slate-950 hover:bg-emerald-400"
               >
-                <rect x="2" y="2" width="7" height="7" rx="1" fill="#059669" />
-                <rect x="11" y="2" width="7" height="7" rx="1" fill="#34d399" />
-                <rect x="2" y="11" width="7" height="7" rx="1" fill="#6ee7b7" />
-                <rect x="11" y="11" width="7" height="7" rx="1" fill="#10b981" />
-              </svg>
-              Continue with SSO
-            </Button>
-          </form>
- 
-          {/* Footer trust signals */}
-          <div className="mt-7">
-            <TrustFooter />
-          </div>
-        </CardContent>
-      </Card>
- 
-      {/* Bottom footnote */}
-      <p className="mt-6 text-center text-[12px] text-muted-foreground">
-        Don't have access?{" "}
-        <a
-          href="mailto:access@clinicos.ai"
-          className="font-medium text-emerald-600 underline-offset-4 hover:underline"
-        >
-          Request a workspace
-        </a>
-      </p>
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Signing in...
+                  </>
+                ) : (
+                  <>
+                    Open Cockpit
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </>
+                )}
+              </Button>
+
+              {!isSupabaseConfigured && (
+                <>
+                  <div className="flex items-center gap-3 pt-1">
+                    <Separator className="flex-1" />
+                    <span className="text-[11px] text-muted-foreground">
+                      1-Click Demo Clinics
+                    </span>
+                    <Separator className="flex-1" />
+                  </div>
+
+                  <div className="grid grid-cols-1 gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={loading}
+                      onClick={() => handleDemoLogin("clinic-mehta")}
+                      className="h-10 justify-start text-xs"
+                    >
+                      <Sparkles className="mr-2 h-3.5 w-3.5 text-emerald-500" />
+                      Dr. Arjun Mehta · General Physician
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      disabled={loading}
+                      onClick={() => handleDemoLogin("clinic-smilecraft")}
+                      className="h-10 justify-start text-xs"
+                    >
+                      <Sparkles className="mr-2 h-3.5 w-3.5 text-emerald-500" />
+                      Dr. Kavya Nair · SmileCraft Dental
+                    </Button>
+                  </div>
+                </>
+              )}
+            </form>
+
+            <div className="mt-6 flex items-center justify-center gap-1.5 text-[11px] text-muted-foreground">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+              <span>Multi-Tenant RLS</span>
+              <span>·</span>
+              <span>Zero Lock-In</span>
+            </div>
+          </CardContent>
+        </Card>
+
+        <p className="mt-6 text-center text-xs text-muted-foreground">
+          New doctor or clinic?{" "}
+          <Link
+            to="/signup"
+            className="font-medium text-emerald-500 underline-offset-4 hover:underline"
+          >
+            Create your clinic workspace free
+          </Link>
+        </p>
+      </div>
     </div>
   );
 }
